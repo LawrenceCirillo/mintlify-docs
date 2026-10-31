@@ -134,10 +134,14 @@ if (error) throw new Error(error);
       },
       "provenance": {
         "source_document_id": "f9e8d7c6-...",
-        "approval_state": "published",
+        "approval_state": "unreviewed",
         "last_verified_at": "2024-11-20T00:00:00.000Z",
-        "quote_safe": true,
-        "trust_basis": "catalog_record"
+        "quote_safe": false,
+        "trust_basis": "catalog_record",
+        "unresolved_requirements": [
+          "Source rights and permitted use have not been reviewed for catalog records.",
+          "Catalog costs and pricing estimates are not verified current prices."
+        ]
       }
     }
   ],
@@ -174,11 +178,11 @@ if (error) throw new Error(error);
 </ResponseField>
 
 <ResponseField name="base_cost" type="number">
-  The catalog base cost in USD. This is the platform's internal cost basis and may differ from observed market prices. Use `pricing.estimated_base_cost` for quote calculations when available.
+  The catalog base cost in USD. This is the platform's internal cost basis and may differ from observed market prices. It is not a verified current price, so don't use it for customer-facing quote math.
 </ResponseField>
 
 <ResponseField name="is_archived" type="boolean">
-  `true` when the product has been discontinued or removed from active quoting. Archived records are excluded by default unless `include_archived=true` is passed. Archived records always have `provenance.quote_safe: false`.
+  `true` when the product has been discontinued. Archived records are excluded by default unless `include_archived=true` is passed.
 </ResponseField>
 
 <ResponseField name="pricing" type="object | null">
@@ -189,7 +193,7 @@ if (error) throw new Error(error);
       The most recently observed public market price in USD. `null` if no direct observation exists.
     </ResponseField>
     <ResponseField name="pricing.estimated_base_cost" type="number | null">
-      The platform's modeled estimate of distributor cost in USD. Use this for equipment line items in quote calculations.
+      The platform's modeled estimate of distributor cost in USD. It is a model estimate, not a verified current price.
     </ResponseField>
     <ResponseField name="pricing.estimated_installed_price_low" type="number | null">
       Low end of the estimated fully installed price range in USD.
@@ -236,16 +240,19 @@ if (error) throw new Error(error);
       UUID of the source document this record was ingested from.
     </ResponseField>
     <ResponseField name="provenance.approval_state" type="string">
-      Always `"published"` for records returned by this endpoint.
+      Always `"unreviewed"` for catalog records. No row-level source or price review has been recorded.
     </ResponseField>
     <ResponseField name="provenance.last_verified_at" type="string | null">
       ISO 8601 timestamp of the most recent source verification.
     </ResponseField>
     <ResponseField name="provenance.quote_safe" type="boolean">
-      `true` when the record is approved for use in customer-facing quotes. Active (non-archived) catalog records are `quote_safe: true`.
+      Always `false` for catalog records. Treat equipment specs and pricing estimates as context-only.
     </ResponseField>
     <ResponseField name="provenance.trust_basis" type="string">
-      Always `"catalog_record"` for equipment records, indicating the record originates from a curated, reviewed catalog entry.
+      Always `"catalog_record"` for equipment records, indicating the record comes from the product catalog rather than a reviewed price source.
+    </ResponseField>
+    <ResponseField name="provenance.unresolved_requirements" type="string[]">
+      The reviews that a record still needs before it can be quote-safe.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -253,10 +260,10 @@ if (error) throw new Error(error);
 ## The `quote_safe` Flag on Equipment Records
 
 <Note>
-  For equipment catalog records, `quote_safe` is derived directly from `is_archived`. Any active, non-archived record is `quote_safe: true`. If you need to enforce this in your UI without calling `provenance.quote_safe`, check `is_archived === false`.
+  Equipment catalog records are always `quote_safe: false`. Source rights and current prices have not been verified for catalog rows, so use them as context, not as customer-facing quote math. `provenance.unresolved_requirements` lists what is missing.
 </Note>
 
-The catalog does not require `quote_safe` as a filter parameter — the default behavior (excluding archived records) already ensures all returned records are quote-ready. If you are building a product management tool that needs to display discontinued items, pass `include_archived=true` and handle the `is_archived` flag in your UI.
+Excluding archived records (the default) hides discontinued products. It does not make the remaining records quote-ready. If you are building a product management tool that needs to display discontinued items, pass `include_archived=true` and handle the `is_archived` flag in your UI.
 
 ## Category-Specific Specs
 
