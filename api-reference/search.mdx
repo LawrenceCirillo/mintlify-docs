@@ -9,12 +9,12 @@ The Search endpoint is a single, unified entry point for finding anything in the
 ## Endpoint
 
 ```
-GET https://homeservicedata.org/api/v1/search
+GET https://www.homeservicedata.org/api/v1/search
 ```
 
 ## Authentication
 
-Requires a valid `x-api-key` header. The search endpoint checks dataset-level access for each result type and only returns records from datasets your key is entitled to. If your key has no entitlement for a given type, results of that type are silently omitted rather than rejected with a 403.
+Pass an `x-api-key`. Broad queries can search only the datasets your key allows. A request with no authorized dataset can return `403`. Inspect `meta.datasets_searched` before treating an empty result as a miss.
 
 ## Query Parameters
 
@@ -23,7 +23,7 @@ Requires a valid `x-api-key` header. The search endpoint checks dataset-level ac
 </ParamField>
 
 <ParamField query="trade" type="string">
-  Restrict results to a single trade vertical. One of: `solar`, `hvac`, `roofing`, `plumbing`, `electrical`, `context`. Omit to search all trades.
+  Restrict results to a single trade vertical. One of: `solar`, `hvac`, `roofing`, `plumbing`, `electrical`, `context`. Include a trade for finance, finance eligibility and price searches. Equipment supports solar, HVAC and roofing. Incentive, permit and labor searches support HVAC. Utility search accepts `context` or no trade.
 </ParamField>
 
 <ParamField query="type" type="string">
@@ -46,7 +46,7 @@ Requires a valid `x-api-key` header. The search endpoint checks dataset-level ac
 </ParamField>
 
 <ParamField query="quote_safe" type="boolean">
-  Filter results by their `quote_safe` flag. Pass `true` to return only records approved for customer-facing quotes. Pass `false` to return only records that are not yet approved. Omit to return both. Must be the literal string `true` or `false`.
+  Filter by the literal record flag (`true` or `false`). Omit this filter to include nulls such as equipment results. Search is for discovery. Verify the source record before using a value.
 </ParamField>
 
 <ParamField query="limit" type="integer">
@@ -71,37 +71,37 @@ Records with the same score are further ordered by type priority: `equipment` �
 
 <CodeGroup>
 ```http Basic search
-GET /api/v1/search?q=Goodman+HVAC HTTP/1.1
-Host: homeservicedata.org
+GET /api/v1/search?q=Goodman HTTP/1.1
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 
-```http Filtered by trade and quote_safe
-GET /api/v1/search?q=Goodman+HVAC&trade=hvac&quote_safe=true HTTP/1.1
-Host: homeservicedata.org
+```http HVAC equipment
+GET /api/v1/search?q=Goodman&trade=hvac&type=equipment HTTP/1.1
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 
 ```http Scoped to a single result type
 GET /api/v1/search?q=Sunpower&type=equipment&trade=solar&limit=10 HTTP/1.1
-Host: homeservicedata.org
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 
 ```http Finance program search
-GET /api/v1/search?q=GoodLeap&type=finance&quote_safe=true HTTP/1.1
-Host: homeservicedata.org
+GET /api/v1/search?q=GoodLeap&type=finance&trade=solar&quote_safe=true HTTP/1.1
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 </CodeGroup>
 
 ```typescript TypeScript example
 const response = await fetch(
-  "https://homeservicedata.org/api/v1/search?" +
+  "https://www.homeservicedata.org/api/v1/search?" +
     new URLSearchParams({
-      q: "Goodman HVAC",
+      q: "Goodman",
       trade: "hvac",
-      quote_safe: "true",
+      type: "equipment",
       limit: "10",
     }),
   {
@@ -116,7 +116,7 @@ if (error) throw new Error(error);
 
 ## Response
 
-A successful response returns an array of result objects in `data`. The `meta` field is `null` for the search endpoint — pagination is not supported; use the `limit` parameter to control result count.
+A successful response returns an array in `data` and request metadata in `meta`. Search uses `limit` instead of pagination. The following HVAC example abbreviates metadata.
 
 ```json
 {
@@ -124,38 +124,22 @@ A successful response returns an array of result objects in `data`. The `meta` f
     {
       "type": "equipment",
       "id": "a1b2c3d4-...",
-      "title": "Goodman GSX14024",
+      "title": "GSX14024",
       "subtitle": "Goodman",
       "trade": "hvac",
       "category": "equipment",
       "href": "/dashboard?trade=hvac&category=equipment&highlight=a1b2c3d4-...",
-      "quote_safe": true,
-      "confidence": "high",
-      "source_document_id": "f9e8d7c6-...",
-      "last_verified_at": "2024-11-15T00:00:00.000Z",
+      "quote_safe": null,
+      "confidence": null,
+      "source_document_id": null,
+      "last_verified_at": null,
       "unresolved_requirements": [],
-      "meta": "$1,240",
-      "matched_fields": ["sku", "manufacturer"]
-    },
-    {
-      "type": "finance",
-      "id": "b2c3d4e5-...",
-      "title": "GoodLeap 25-Year 2.99%",
-      "subtitle": "GoodLeap",
-      "trade": "solar",
-      "category": "financing",
-      "href": "/dashboard?trade=solar&category=financing&highlight=b2c3d4e5-...",
-      "quote_safe": true,
-      "confidence": "high",
-      "source_document_id": "e8d7c6b5-...",
-      "last_verified_at": "2024-12-01T00:00:00.000Z",
-      "unresolved_requirements": [],
-      "meta": "2.99% / 300mo / 39% fee",
-      "matched_fields": ["financier_name"]
+      "meta": "catalog",
+      "matched_fields": ["manufacturer"]
     }
   ],
   "error": null,
-  "meta": { "request_id": "req_01J...", "api_version": "2026-06-30" }
+  "meta": { "request_id": "example-request", "datasets_searched": ["hvac_equipment"] }
 }
 ```
 
@@ -190,7 +174,7 @@ A successful response returns an array of result objects in `data`. The `meta` f
 </ResponseField>
 
 <ResponseField name="quote_safe" type="boolean | null">
-  Whether this record has passed all validation checks and is approved for use in customer-facing quotes. `null` for record types (such as source documents and datasets) that do not carry this signal.
+  Use this signal to prioritize review. A null flag gives no quote approval. [Equipment catalog](/api-reference/catalog-equipment) prices remain context-only.
 </ResponseField>
 
 <ResponseField name="confidence" type="string | null">
@@ -206,7 +190,7 @@ A successful response returns an array of result objects in `data`. The `meta` f
 </ResponseField>
 
 <ResponseField name="unresolved_requirements" type="string[]">
-  A list of outstanding issues that prevent this record from being fully `quote_safe`. An empty array means no issues. Examples: `"polygon-backed territory not loaded"`, `"source document needs review"`.
+  A list of outstanding issues that prevent this record from being fully `quote_safe`. An empty array alone does not imply quote approval. Examples: `"polygon-backed territory not loaded"`, `"source document needs review"`.
 </ResponseField>
 
 <ResponseField name="meta" type="string">
@@ -227,7 +211,5 @@ A successful response returns an array of result objects in `data`. The `meta` f
 | `400` | `Invalid quote_safe. Use true or false.` | `quote_safe` is not the literal string `true` or `false` |
 | `401` | `Missing x-api-key header.` | No API key provided |
 | `401` | `Invalid API key.` | Key not found or revoked |
-
-<Note>
-  If the search index is unavailable, the API falls back to direct per-table queries. All result types are searched in parallel and results are merged client-side. This fallback is transparent — you will still receive results, though response time may be slightly higher.
-</Note>
+| `403` | Access denied | Check the requested dataset and scope. |
+| `503` | Search temporarily unavailable | Retry later. |

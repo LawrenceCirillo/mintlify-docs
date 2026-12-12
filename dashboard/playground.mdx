@@ -10,7 +10,7 @@ The API Playground is an in-browser API console built directly into the Home Ser
 
 <Steps>
   <Step title="Open the Playground">
-    Navigate to [https://homeservicedata.org/dashboard](https://homeservicedata.org/dashboard) and select **Playground** from the left sidebar.
+    Navigate to [https://www.homeservicedata.org/dashboard](https://www.homeservicedata.org/dashboard) and select **Playground** from the left sidebar.
   </Step>
   <Step title="Select a packet">
     Use the packet selector at the top of the Playground to choose the dataset you want to test — for example, *Finance Fee Records* or *HVAC AHRI Match Context*. Selecting a packet filters the endpoint list to only the routes that belong to that dataset, keeping the interface focused.
@@ -88,5 +88,5 @@ A useful pre-integration checklist in the Playground:
 
 1. Confirm the entitlement badge shows **production** (or the level your app requires) for every packet you plan to use.
 2. Verify the key you intend to deploy is scoped correctly — not wider than necessary, and not accidentally narrower.
-3. Check quote-safe coverage in the response: if your quoting tool requires all records to be quote-safe, verify the `quote_safe` field is `true` across the sample you receive.
+3. Verify how your integration handles false, null or missing flags. [Review the field paths](/concepts/quote-safe) and keep samples out of live calculations even if a sample flag is true.
 4. Copy the working `curl` or `fetch` snippet as your integration reference before closing the Playground session.

@@ -53,9 +53,9 @@ The table below lists every packet currently published in the Catalog, its defau
 Each packet displays one of four access levels for your workspace:
 
 - **none** — Your workspace has no entitlement for this packet. API calls against its endpoint will be rejected.
-- **sample** — You can retrieve a small, fixed sample of records. Useful for evaluating schema and field coverage before requesting broader access.
-- **sandbox** — You have access to a realistic but non-production slice of the dataset. Suitable for integration testing.
-- **production** — Full access to the current published snapshot, including all quote-safe records.
+- **sample** — Evaluate examples where available. Sample access alone cannot call a sandbox or production endpoint.
+- **sandbox** — Test supported integrations. Keep the results out of live proposals.
+- **production** — Access approved datasets within your scope. Verify permitted use and review each record.
 
 If you need a higher level than your workspace currently holds, you can request an upgrade directly from the Catalog entry.
 
@@ -63,7 +63,7 @@ If you need a higher level than your workspace currently holds, you can request 
 
 <Steps>
   <Step title="Open the Data Catalog">
-    Navigate to [https://homeservicedata.org/dashboard](https://homeservicedata.org/dashboard) and select **Data Catalog** from the left sidebar.
+    Navigate to [https://www.homeservicedata.org/dashboard](https://www.homeservicedata.org/dashboard) and select **Data Catalog** from the left sidebar.
   </Step>
   <Step title="Find the dataset you need">
     Browse or search the Catalog to locate the packet. The access-status badge next to each entry tells you your current entitlement at a glance.

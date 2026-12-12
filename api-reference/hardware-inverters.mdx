@@ -9,7 +9,7 @@ The `/api/v1/hardware/inverters` endpoint returns a paginated list of solar inve
 ## Endpoint
 
 ```
-GET https://homeservicedata.org/api/v1/hardware/inverters
+GET https://www.homeservicedata.org/api/v1/hardware/inverters
 ```
 
 ## Authentication
@@ -104,7 +104,7 @@ A successful `200` response returns an `data` array of inverter record objects a
 </ResponseField>
 
 <ResponseField name="price_adjustment" type="number">
-  Flat dollar adjustment added to `base_cost` to arrive at the quoted inverter price. Can be positive (markup) or negative (discount).
+  Catalog adjustment to `base_cost`. Can be positive (markup) or negative (discount).
 </ResponseField>
 
 <ResponseField name="price_adjustment_per_watt" type="number">
@@ -120,29 +120,29 @@ A successful `200` response returns an `data` array of inverter record objects a
 </ResponseField>
 
 <Tip>
-  To compute the full estimated inverter cost for a quote, apply: `base_cost + price_adjustment + (price_adjustment_per_watt × system_watts) + (price_adjustment_per_panel × panel_count) + labor_adjustment`.
+  Treat the base cost and adjustments as catalog context only. Confirm a current supplier price, labor and installation scope before preparing a customer proposal.
 </Tip>
 
 ## Example Requests & Responses
 
 <CodeGroup>
 ```bash All inverters (first page)
-curl https://homeservicedata.org/api/v1/hardware/inverters \
+curl https://www.homeservicedata.org/api/v1/hardware/inverters \
   -H "x-api-key: YOUR_API_KEY"
 ```
 
 ```bash Filter by manufacturer
-curl "https://homeservicedata.org/api/v1/hardware/inverters?manufacturer=Enphase&per_page=50" \
+curl "https://www.homeservicedata.org/api/v1/hardware/inverters?manufacturer=Enphase&per_page=50" \
   -H "x-api-key: YOUR_API_KEY"
 ```
 
 ```bash Partial SKU search
-curl "https://homeservicedata.org/api/v1/hardware/inverters?code=IQ8&is_default=true" \
+curl "https://www.homeservicedata.org/api/v1/hardware/inverters?code=IQ8&is_default=true" \
   -H "x-api-key: YOUR_API_KEY"
 ```
 
 ```bash Page 2 with custom page size
-curl "https://homeservicedata.org/api/v1/hardware/inverters?page=2&per_page=10" \
+curl "https://www.homeservicedata.org/api/v1/hardware/inverters?page=2&per_page=10" \
   -H "x-api-key: YOUR_API_KEY"
 ```
 </CodeGroup>
@@ -151,7 +151,7 @@ curl "https://homeservicedata.org/api/v1/hardware/inverters?page=2&per_page=10" 
 
 ```json
 {
-  "success": true,
+  "error": null,
   "data": [
     {
       "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",

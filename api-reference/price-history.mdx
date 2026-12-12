@@ -1,0 +1,18 @@
+---
+title: "Equipment price history API"
+sidebarTitle: "Price history"
+description: "Retrieve up to 30 dated values for an equipment entity and a tracked field."
+---
+
+Use `GET /api/v1/price-history` with `production` access to `equipment_pricing`. Set `HSD_API_KEY` and `ENTITY_ID` on your server. Both `entity_id` and `field` are required. Omitting either returns `400`.
+
+```bash
+curl -sS -G "https://www.homeservicedata.org/api/v1/price-history" \
+  -H "x-api-key: $HSD_API_KEY" \
+  --data-urlencode "entity_id=$ENTITY_ID" \
+  --data-urlencode "field=base_cost"
+```
+
+Each entry in `data` contains `snapshot_date` and `value`. The endpoint sorts by date ascending and returns the first 30 matches. An empty array means no matching snapshots. Do not assume the last entry is the current price.
+
+Historical observations provide context only. For a current estimate, verify the job against your approved price book. See [HVAC price observations](/api-reference/context-hvac) for source and review fields.

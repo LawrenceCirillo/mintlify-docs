@@ -1,0 +1,31 @@
+---
+title: "HVAC replacement estimate API"
+sidebarTitle: "Workspace quote workflow"
+description: "Check a ZIP and replacement scope against your published workspace price book. Handle estimates and site visits separately."
+---
+
+`POST /api/v1/workflows/quote` evaluates a replacement against your workspace’s latest published price book. Use a restricted workspace quote integration key with `workspace:quote` permission. [Quote Context](/api-reference/quote-context) has separate access and returns reference data.
+
+## Request
+
+Set `HSD_QUOTE_KEY` on your server. Send exactly these four fields as JSON within 2,048 bytes.
+
+```bash
+curl -sS "https://www.homeservicedata.org/api/v1/workflows/quote" \
+  -H "x-api-key: $HSD_QUOTE_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"zip":"33606","scope":"cooling","standardReplacement":true,"electrical":true}'
+```
+
+Pass `zip` as a five-digit string and `scope` as `heating`, `cooling` or `both`. Set `standardReplacement` to true only for a confirmed standard replacement. Set `electrical` to true when electrical work is in scope. Both flags must be booleans.
+
+## Interpret the decision
+
+Check `data.decision` even on HTTP `200`.
+
+| Decision | What to do |
+|---|---|
+| `estimate` | Read `website_estimate` and `rep_proposal` in USD. The proposal includes any applicable electrical adjustment. Review `line_items` and `checks` before sharing an estimate. |
+| `site_visit` | Both amounts are null. Keep the estimate pending and show staff the reasons in `blockers`. Never substitute zero or a catalog price. |
+
+An unpublished price book, uncovered ZIP, nonstandard replacement or missing applicable price can trigger `site_visit`. Keep `evidence` and `rule_version` with the decision so you can trace the source later. Invalid input returns `400`. A valid key without the required workspace permission returns `403`.

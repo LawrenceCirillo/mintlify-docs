@@ -6,10 +6,10 @@ description: "Retrieve published HVAC equipment price observations by manufactur
 
 The HVAC pricing context endpoint surfaces observed market prices for HVAC equipment sourced from distributor pages, public benchmarks, and third-party price feeds. Each record carries a `quote_safe` flag that tells you whether the observation meets the verification bar for use in customer-facing quotes. Records with `quote_safe: false` are still useful for internal cost modeling, competitive benchmarking, and range estimation.
 
-**Endpoint**
+Requires `production` access to `equipment_pricing`.
 
 ```
-GET https://homeservicedata.org/api/v1/context/hvac/pricing
+GET https://www.homeservicedata.org/api/v1/context/hvac/pricing
 ```
 
 ## Query Parameters
@@ -39,7 +39,7 @@ GET https://homeservicedata.org/api/v1/context/hvac/pricing
 </ParamField>
 
 <Note>
-  All results are scoped to `trade_category = hvac`. To retrieve pricing for other trades use the equipment pricing endpoint.
+  For other trades use `GET https://www.homeservicedata.org/api/v1/context/pricing`. It accepts the same filters plus `trade` (`solar`, `hvac`, `roofing`, `plumbing` or `electrical`) and `category`. Check `data.coverage.trade` and `data.records[]`. See [price history](/api-reference/price-history) for dated values.
 </Note>
 
 ## Response Fields
@@ -97,20 +97,23 @@ GET https://homeservicedata.org/api/v1/context/hvac/pricing
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/hvac/pricing \
+curl -G https://www.homeservicedata.org/api/v1/context/hvac/pricing \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "manufacturer=Carrier" \
-  --data-urlencode "quote_safe=true" \
+  --data-urlencode "quote_safe=false" \
   --data-urlencode "limit=5"
 ```
 
 </CodeGroup>
 
-## Example Response
+## Example response
+
+This separate fictional price observation is context-only. Check the price kind and source before comparing it to another observation.
 
 ```json
 {
-  "success": true,
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" },
   "data": {
     "records": [
       {
@@ -118,9 +121,9 @@ curl -G https://homeservicedata.org/api/v1/context/hvac/pricing \
         "source_document_id": "doc_01hzk9a2bc3de4fg5hi6jk7aaa",
         "trade_category": "hvac",
         "equipment_category": "split_system_ac",
-        "manufacturer": "Carrier",
-        "model_number": "24ACC636A003",
-        "matched_sku": "carrier-24acc636a003",
+        "manufacturer": "Example HVAC",
+        "model_number": "DEMO-36",
+        "matched_sku": "demo-36",
         "product_type": "Central Air Conditioner",
         "tonnage": 3,
         "seer2_rating": 15.2,
@@ -131,14 +134,14 @@ curl -G https://homeservicedata.org/api/v1/context/hvac/pricing \
         "observed_price_low": null,
         "observed_price_high": null,
         "currency": "USD",
-        "source_name": "Carrier Authorized Distributor Portal",
-        "source_url": "https://example-distributor.com/carrier",
-        "source_title": "Carrier 2024 Price Sheet",
-        "source_kind": "distributor_list",
+        "source_name": "Example market listing",
+        "source_url": "https://example.org/market",
+        "source_title": "Example listing",
+        "source_kind": "public_market_observation",
         "observed_at": "2024-11-01T00:00:00Z",
         "captured_at": "2024-11-15T10:32:00Z",
-        "quote_safe": true,
-        "confidence": "high",
+        "quote_safe": false,
+        "confidence": "medium",
         "validation_warnings": [],
         "metadata": null
       }

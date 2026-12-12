@@ -10,10 +10,12 @@ The `/api/v1/context/finance-products` endpoint returns lender and finance-progr
   Not all records returned by this endpoint are quote-safe. Always check the `quote_safe` field before using a record in a customer-facing quote. Context records sourced from contractor-uploaded PDFs, sample agreements, or lender summaries may have `quote_safe: false` until an official rate or dealer-fee table is approved.
 </Warning>
 
+This endpoint requires at least `sandbox` access to `finance_products`. Use [finance fees](/api-reference/finance-fees) with production access for current fee rows.
+
 ## Endpoint
 
 ```
-GET https://homeservicedata.org/api/v1/context/finance-products
+GET https://www.homeservicedata.org/api/v1/context/finance-products
 ```
 
 ## Request
@@ -21,7 +23,7 @@ GET https://homeservicedata.org/api/v1/context/finance-products
 ### Headers
 
 <ParamField header="x-api-key" type="string" required>
-  Your API key. Obtain or rotate keys in your [dashboard](https://homeservicedata.org/dashboard).
+  Your API key. Obtain or rotate keys in your [dashboard](https://www.homeservicedata.org/dashboard).
 </ParamField>
 
 ### Query Parameters
@@ -56,7 +58,7 @@ GET https://homeservicedata.org/api/v1/context/finance-products
 
 ## Response
 
-A successful response returns an `application/json` object with `data.records` (the program context rows), `data.coverage` (a summary of the applied filters), and a `usage` block.
+A successful response returns an `application/json` object with `data.records` (the program context rows), `data.coverage` (a summary of the applied filters), and request metadata in `meta`.
 
 ### Response Fields
 
@@ -93,7 +95,7 @@ A successful response returns an `application/json` object with `data.records` (
     </ResponseField>
 
     <ResponseField name="state_scope" type="string[] | null">
-      Array of two-letter state codes this product is available in. An empty array means nationwide availability. `null` indicates scope is unknown.
+      Array of two-letter state codes this product is available in. An empty or missing list can pass a state filter. Confirm coverage with the lender before assuming availability.
     </ResponseField>
 
     <ResponseField name="loan_amount_min" type="number | null">
@@ -113,11 +115,11 @@ A successful response returns an `application/json` object with `data.records` (
     </ResponseField>
 
     <ResponseField name="apr_min" type="number | null">
-      Lowest advertised APR as a decimal (e.g. `0.0` for 0% promo tiers).
+      Minimum advertised APR in percentage points.
     </ResponseField>
 
     <ResponseField name="apr_max" type="number | null">
-      Highest advertised APR as a decimal.
+      Maximum advertised APR in percentage points.
     </ResponseField>
 
     <ResponseField name="dealer_fee_type" type="string | null">
@@ -129,7 +131,7 @@ A successful response returns an `application/json` object with `data.records` (
     </ResponseField>
 
     <ResponseField name="dealer_fee_percent_min" type="number | null">
-      Low end of the dealer fee percentage range (e.g. `0.2` for 20%).
+      Low end of the dealer fee percentage range. Check the lender’s fee basis separately.
     </ResponseField>
 
     <ResponseField name="dealer_fee_percent_max" type="number | null">
@@ -213,7 +215,7 @@ A successful response returns an `application/json` object with `data.records` (
       Number of records included in this response after all filters.
     </ResponseField>
     <ResponseField name="source" type="string">
-      The dataset key that backed this response: `finance_products`.
+      Source identifier for these records.
     </ResponseField>
     <ResponseField name="quote_safe_rule" type="string">
       Prose explanation of the `quote_safe` semantics for this endpoint.
@@ -226,7 +228,7 @@ A successful response returns an `application/json` object with `data.records` (
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/finance-products \
+curl -G https://www.homeservicedata.org/api/v1/context/finance-products \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=solar" \
   --data-urlencode "product_type=loan" \
@@ -237,7 +239,7 @@ curl -G https://homeservicedata.org/api/v1/context/finance-products \
 import requests
 
 resp = requests.get(
-    "https://homeservicedata.org/api/v1/context/finance-products",
+    "https://www.homeservicedata.org/api/v1/context/finance-products",
     headers={"x-api-key": "YOUR_API_KEY"},
     params={"trade": "solar", "product_type": "loan", "state": "CA"},
 )
@@ -246,7 +248,7 @@ records = resp.json()["data"]["records"]
 
 ```javascript JavaScript
 const res = await fetch(
-  "https://homeservicedata.org/api/v1/context/finance-products?trade=solar&product_type=loan&state=CA",
+  "https://www.homeservicedata.org/api/v1/context/finance-products?trade=solar&product_type=loan&state=CA",
   { headers: { "x-api-key": "YOUR_API_KEY" } }
 );
 const { records } = (await res.json()).data;
@@ -254,7 +256,9 @@ const { records } = (await res.json()).data;
 
 </CodeGroup>
 
-### Example Response
+### Example response
+
+These are selected fields for a fictional lender. Keep advertised ranges separate from approved fee rows.
 
 ```json
 {
@@ -264,9 +268,9 @@ const { records } = (await res.json()).data;
         "id": "fp_001aaa",
         "source_document_id": "src_xyz789",
         "trade_category": "solar",
-        "financier_name": "GoodLeap",
-        "financier_slug": "goodleap",
-        "product_name": "GoodLeap Standard Loan",
+        "financier_name": "Example Lender",
+        "financier_slug": "example-lender",
+        "product_name": "Example Standard Loan",
         "product_type": "loan",
         "state_scope": ["CA", "TX", "FL", "AZ"],
         "loan_amount_min": 5000,
@@ -274,11 +278,11 @@ const { records } = (await res.json()).data;
         "term_months_min": 60,
         "term_months_max": 300,
         "apr_min": 0.0,
-        "apr_max": 0.0799,
+        "apr_max": 7.99,
         "dealer_fee_type": "percentage",
         "dealer_fee_flat": null,
-        "dealer_fee_percent_min": 0.18,
-        "dealer_fee_percent_max": 0.36,
+        "dealer_fee_percent_min": null,
+        "dealer_fee_percent_max": null,
         "eligible_measures": ["solar_panels", "battery_storage", "ev_charger"],
         "ineligible_measures": null,
         "requirements": {
@@ -287,13 +291,13 @@ const { records } = (await res.json()).data;
         },
         "unresolved_requirements": null,
         "status": "active",
-        "quote_safe": true,
+        "quote_safe": false,
         "confidence": "high",
         "effective_date": "2024-01-01",
         "expires_at": null,
-        "source_url": "https://goodleap.com/dealer-program-guide",
+        "source_url": "https://example.org/program",
         "last_verified_at": "2024-11-10T09:00:00.000Z",
-        "source_title": "GoodLeap Dealer Program Guide 2024",
+        "source_title": "Example program guide",
         "source_kind": "official_lender_doc"
       }
     ],
@@ -304,15 +308,12 @@ const { records } = (await res.json()).data;
       "state": "CA",
       "measure": null,
       "returned": 1,
-      "source": "finance_products",
+      "source": "current_finance_product_context",
       "quote_safe_rule": "Quick facts, sample agreements, and contractor-uploaded lender summaries return as context unless an official deterministic rate/dealer-fee table has been approved."
     }
   },
-  "usage": {
-    "endpoint": "/api/v1/context/finance-products",
-    "status_code": 200,
-    "duration_ms": 58
-  }
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" }
 }
 ```
 

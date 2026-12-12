@@ -4,14 +4,16 @@ sidebarTitle: "Labor"
 description: "Access BLS OEWS regional wage data by trade and occupation code, plus per-task labor adder ranges for HVAC, roofing, solar, and other home-service trades."
 ---
 
-The labor endpoints provide two complementary datasets for building accurate cost models. **Regional labor rates** (`/api/v1/context/labor`) deliver BLS Occupational Employment and Wage Statistics (OEWS) wage distributions by trade, geography, and occupation code — all records in this dataset are `quote_safe: true`. **Labor adders** (`/api/v1/context/labor-adders`) provide per-task cost and labor-hour ranges for installation complexity factors (crane lifts, attic work, line sets, etc.) and carry their own `quote_safe` flags based on source determinism.
+[Regional labor rates](#regional-labor-rates) describe BLS Occupational Employment and Wage Statistics (OEWS) wage distributions. A true `provenance.quote_safe` flag relates to the published statistic. [Labor adders](#labor-adders) provide separate cost and labor-hour assumptions for tasks such as crane lifts.
 
 ---
+
+Both routes require at least `sandbox` access to `hvac_labor`. A reviewed BLS wage describes a region. Use your own labor burden, crew time and markup when setting a customer price.
 
 ## Regional Labor Rates
 
 ```
-GET https://homeservicedata.org/api/v1/context/labor
+GET https://www.homeservicedata.org/api/v1/context/labor
 ```
 
 Returns BLS OEWS wage records for the specified trade and geography. Results default to the standard occupation code for the requested trade (HVAC: `49-9021`, Roofing: `47-2181`, Electrical: `47-2111`, Plumbing: `47-2152`, Solar: `47-2231`).
@@ -126,7 +128,7 @@ Returns BLS OEWS wage records for the specified trade and geography. Results def
     <ResponseField name="occupation_code" type="string">Occupation code used (default or explicit).</ResponseField>
     <ResponseField name="source" type="string">Always `BLS OEWS`.</ResponseField>
     <ResponseField name="latest_loaded_year" type="integer | null">Most recent data year in the response.</ResponseField>
-    <ResponseField name="quote_safe_only" type="boolean">Always `true` — all labor rate records are quote-safe.</ResponseField>
+    <ResponseField name="quote_safe_only" type="boolean">The flag applies to the published wage data. It cannot establish a contractor's billable rate.</ResponseField>
   </Expandable>
 </ResponseField>
 
@@ -135,7 +137,7 @@ Returns BLS OEWS wage records for the specified trade and geography. Results def
 ## Labor Adders
 
 ```
-GET https://homeservicedata.org/api/v1/context/labor-adders
+GET https://www.homeservicedata.org/api/v1/context/labor-adders
 ```
 
 Returns per-task labor and material cost adders — complexity factors added on top of base labor rates to account for job-specific conditions such as attic installs, crane lifts, or extended line sets.
@@ -217,7 +219,7 @@ Returns per-task labor and material cost adders — complexity factors added on 
 <CodeGroup>
 
 ```bash Regional Labor Rates
-curl -G https://homeservicedata.org/api/v1/context/labor \
+curl -G https://www.homeservicedata.org/api/v1/context/labor \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "state=TX" \
@@ -226,20 +228,23 @@ curl -G https://homeservicedata.org/api/v1/context/labor \
 ```
 
 ```bash Labor Adders
-curl -G https://homeservicedata.org/api/v1/context/labor-adders \
+curl -G https://www.homeservicedata.org/api/v1/context/labor-adders \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
-  --data-urlencode "quote_safe=true" \
+  --data-urlencode "quote_safe=false" \
   --data-urlencode "limit=10"
 ```
 
 </CodeGroup>
 
-## Example Response — Labor Adders
+## Example response for labor adders
+
+This fictional crane lift shows a context-only range. Obtain the actual job price before adding it to a proposal.
 
 ```json
 {
-  "success": true,
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" },
   "data": {
     "records": [
       {
@@ -261,7 +266,7 @@ curl -G https://homeservicedata.org/api/v1/context/labor-adders \
         "source_basis": "Contractor survey and published service-area crane rental rates.",
         "calculation_notes": "Apply when equipment must be lifted to roof or second-floor mechanical room.",
         "unresolved_requirements": [],
-        "quote_safe": true,
+        "quote_safe": false,
         "confidence": "medium",
         "provenance": {
           "source_document_id": "doc_01hzka1bc2de3fg4hi5jk6lbr",
@@ -275,7 +280,7 @@ curl -G https://homeservicedata.org/api/v1/context/labor-adders \
       "trade": "hvac",
       "adder": null,
       "records_returned": 1,
-      "quote_safe_only": true,
+      "quote_safe_only": false,
       "trust_basis": "Adder records are context ranges or labor-hour assumptions unless an official deterministic fee source is loaded."
     }
   }

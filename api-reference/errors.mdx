@@ -4,11 +4,11 @@ sidebarTitle: "Errors"
 description: "HTTP status codes, error response shape, real error messages, rate-limit headers, and a retry strategy for the Home Service Data REST API."
 ---
 
-When a request cannot be fulfilled, the API returns a non-2xx HTTP status code and an error envelope in the response body. The envelope follows the same three-field structure as successful responses, with `data` set to `null` and the human-readable reason in `error`. Understanding the specific message — not just the status code — is the fastest path to a working fix.
+Check HTTP status and JSON fields together. Most failures return a message in `error`. A [utility resolution](/api-reference/context-utility-territory#resolve-utility-territory-from-address) can return `422` with a resolution in `data` and a null top-level `error`.
 
 ## Error Envelope
 
-Every error response has this shape:
+Here is an example of an authentication failure.
 
 ```json
 {
@@ -35,12 +35,12 @@ Every error response has this shape:
 }
 ```
 
-<ResponseField name="data" type="null">
-  Always `null` on error responses.
+<ResponseField name="data" type="object | null">
+  Usually null on errors. Check the endpoint’s response contract.
 </ResponseField>
 
-<ResponseField name="error" type="string">
-  A plain-English description of what went wrong. The message is stable and safe to log, display in developer tooling, or use in conditional logic.
+<ResponseField name="error" type="string | null">
+  A plain-English description of what went wrong. Use HTTP status and structured error codes for control flow. Avoid logging user inputs.
 </ResponseField>
 
 <ResponseField name="meta" type="object | null">
@@ -174,6 +174,14 @@ When a 403 is returned for a dataset access violation, the response also include
 The requested resource does not exist. This can mean a nonexistent endpoint path, or an entity ID that is not in the database. Verify the URL path and any ID parameters.
 
 ---
+
+### 409 — Refresh the baseline
+
+For [dataset changes](/api-reference/sync-changes) with `resnapshot_required`, reload a complete snapshot. For [pilot comparisons](/api-reference/hvac-match), fetch the current release and rerun the match.
+
+### 422 — Address unresolved
+
+Check `data.geocode.matched` and `data.unresolved_requirements`. Correct the service address before another lookup.
 
 ### 429 — Rate Limited
 

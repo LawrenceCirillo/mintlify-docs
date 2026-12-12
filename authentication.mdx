@@ -4,11 +4,11 @@ sidebarTitle: "Authentication"
 description: "Home Service Data uses API keys for authentication. Learn how to create keys, pass them in requests, and understand access level scopes."
 ---
 
-Every request to the Home Service Data API requires an API key passed in the `x-api-key` request header. Keys are created and managed from your Dashboard and can be scoped to specific datasets and access levels.
+Every authenticated `/api/v1` request requires an API key passed in the `x-api-key` request header. Keys are created and managed from your Dashboard and can be scoped to specific datasets and access levels.
 
 ## Creating an API key
 
-1. Sign in to your [Dashboard](https://homeservicedata.org/dashboard).
+1. Sign in to your [Dashboard](https://www.homeservicedata.org/dashboard).
 2. Navigate to [API Keys](/dashboard/api-keys).
 3. Click **Create key** and give it a descriptive label (for example, "Production quoting app").
 4. Copy the key immediately — it will not be shown again in full.
@@ -20,15 +20,15 @@ Every request to the Home Service Data API requires an API key passed in the `x-
 
 ## Passing your key in requests
 
-Include your key in the `x-api-key` header on every request:
+Use the canonical `www.homeservicedata.org` host directly. The following example requires `production` access to `finance_fees`.
 
 ```bash
-curl -X GET "https://homeservicedata.org/api/v1/finance/fees?trade=solar" \
+curl -X GET "https://www.homeservicedata.org/api/v1/finance/fees?trade=solar" \
   -H "x-api-key: YOUR_API_KEY"
 ```
 
 ```typescript
-const response = await fetch('https://homeservicedata.org/api/v1/finance/fees?trade=solar', {
+const response = await fetch('https://www.homeservicedata.org/api/v1/finance/fees?trade=solar', {
   headers: {
     'x-api-key': process.env.HSD_API_KEY!
   }
@@ -42,11 +42,11 @@ Each API key can be granted one of four access levels per dataset:
 | Level | Description |
 |---|---|
 | `none` | No access to this dataset |
-| `sample` | Read a small sample of records (useful for testing data shape) |
+| `sample` | Evaluate samples where offered. This does not unlock sandbox or production endpoints. |
 | `sandbox` | Read a broader set of records in a testing context |
-| `production` | Full access to all published, quote-safe records |
+| `production` | Access within your approved production scope. Check each record before use. |
 
-Your account's entitlement determines the maximum level you can grant to a key. You can create keys with a lower level than your entitlement — for example, a `sample` key to share with a developer who is evaluating the API.
+Your workspace's entitlement sets the ceiling per dataset. Grant each key only the scopes it needs.
 
 <Note>
   Production-level access is required to use data in live customer quotes. See [Access Levels](/concepts/access-levels) for the full policy.

@@ -9,7 +9,7 @@ The climate context endpoint returns county-level climate and weather-normal dat
 **Endpoint**
 
 ```
-GET https://homeservicedata.org/api/v1/context/climate
+GET https://www.homeservicedata.org/api/v1/context/climate
 ```
 
 ## Query Parameters
@@ -137,7 +137,7 @@ GET https://homeservicedata.org/api/v1/context/climate
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/climate \
+curl -G https://www.homeservicedata.org/api/v1/context/climate \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "state=TX" \
   --data-urlencode "county=Travis" \
@@ -150,7 +150,8 @@ curl -G https://homeservicedata.org/api/v1/context/climate \
 
 ```json
 {
-  "success": true,
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" },
   "data": {
     "records": [
       {

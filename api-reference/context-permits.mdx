@@ -9,7 +9,7 @@ The permits context endpoint returns permit and code-compliance records for home
 **Endpoint**
 
 ```
-GET https://homeservicedata.org/api/v1/context/permits
+GET https://www.homeservicedata.org/api/v1/context/permits
 ```
 
 ## Query Parameters
@@ -138,36 +138,39 @@ GET https://homeservicedata.org/api/v1/context/permits
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/permits \
+curl -G https://www.homeservicedata.org/api/v1/context/permits \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "state=FL" \
   --data-urlencode "city=Orlando" \
-  --data-urlencode "quote_safe=true"
+  --data-urlencode "quote_safe=false"
 ```
 
 </CodeGroup>
 
-## Example Response
+## Example response
+
+This separate fictional example shows how to handle a fee that needs confirmation. Check `requirements.unresolved_requirements` before using any value.
 
 ```json
 {
-  "success": true,
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" },
   "data": {
     "records": [
       {
         "record_id": "pmt_01hzka1bc2de3fg4hi5jk6yzab",
         "jurisdiction": {
           "id": "jur_01hzka1bc2de3fg4hi5abcde",
-          "slug": "city-of-orlando-fl",
-          "authority_name": "City of Orlando Building Division",
+          "slug": "example-city-fl",
+          "authority_name": "Example City Building Division",
           "jurisdiction_type": "city",
           "state_code": "FL",
-          "county_name": "Orange",
-          "county_fips": "12095",
-          "city_name": "Orlando",
-          "website_url": "https://www.orlando.gov/Building",
-          "permit_portal_url": "https://permits.orlando.gov"
+          "county_name": null,
+          "county_fips": null,
+          "city_name": "Example City",
+          "website_url": "https://example.org/permits",
+          "permit_portal_url": "https://example.org/portal"
         },
         "trade": "hvac",
         "permit_type": "mechanical",
@@ -178,10 +181,10 @@ curl -G https://homeservicedata.org/api/v1/context/permits \
           "registered_contractor_required": false,
           "preapproval_required": false,
           "required_documents": ["equipment_spec_sheet", "manual_j_summary"],
-          "unresolved_requirements": []
+          "unresolved_requirements": ["Confirm current fee schedule."]
         },
         "fees": {
-          "amount_type": "flat",
+          "amount_type": "range",
           "fee_low": 85.00,
           "fee_high": 125.00,
           "formula": null
@@ -191,11 +194,11 @@ curl -G https://homeservicedata.org/api/v1/context/permits \
           "cycle": "2023",
           "status": "adopted"
         },
-        "quote_safe": true,
-        "confidence": "high",
+        "quote_safe": false,
+        "confidence": "medium",
         "provenance": {
           "source_document_id": "doc_01hzka1bc2de3fg4hi5jk6orl",
-          "source_url": "https://www.orlando.gov/Building/Fees",
+          "source_url": "https://example.org/permits/Fees",
           "last_verified_at": "2024-09-10T00:00:00Z",
           "trust_basis": "permit_code_context"
         }
@@ -205,9 +208,9 @@ curl -G https://homeservicedata.org/api/v1/context/permits \
       "trade": "hvac",
       "state": "FL",
       "county": null,
-      "city": "Orlando",
+      "city": "Example City",
       "records_returned": 1,
-      "quote_safe_only": true,
+      "quote_safe_only": false,
       "trust_basis": "Official jurisdiction portals are loaded first; unresolved fee and permit rules return with quote_safe=false."
     }
   }

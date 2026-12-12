@@ -4,34 +4,33 @@ sidebarTitle: "Equipment Catalog"
 description: "Browse the full equipment catalog with filters for trade, category, manufacturer, and SKU — paginated with category-specific spec objects."
 ---
 
-The Equipment Catalog endpoint lets you browse and filter the full global product database. Records span solar modules and inverters, HVAC systems, roofing materials, and generic hardware products. Each record includes base pricing, a trade-specific specs object, embedded pricing intelligence where available, and a `provenance` block that tells you exactly how trustworthy the record is. This is the right endpoint for building product pickers, populating quote-line dropdowns, and syncing your local product database.
+Use this endpoint for equipment discovery and partial manufacturer or SKU searches. All catalog rows are context-only. For exact model or SKU checks against a release, use the [HVAC matching pilot](/api-reference/hvac-match).
 
 ## Endpoint
 
 ```
-GET https://homeservicedata.org/api/v1/catalog/equipment
+GET https://www.homeservicedata.org/api/v1/catalog/equipment
 ```
 
 ## Authentication
 
-Requires a valid `x-api-key` header. The endpoint resolves the appropriate dataset key based on your `trade` and `category` filters, then checks your organization's entitlement. A 403 is returned if your key lacks access to the resolved dataset.
+Pass an `x-api-key` with `sandbox` or `production` access to the requested equipment dataset. An unscoped request returns `400`. A key without the required access returns `403`.
 
 ## Query Parameters
 
 <ParamField query="trade" type="string">
-  Filter by trade vertical. One of: `solar`, `hvac`, `roofing`, `plumbing`, `electrical`. Omit to browse across all trades your key is entitled to.
+  Use `trade=hvac` or `trade=roofing`. For `trade=solar` also specify `category=module` or `category=inverter`. Plumbing and electrical have no standalone catalog scope.
 </ParamField>
 
 <ParamField query="category" type="string">
-  Filter by equipment category. One of: `module`, `inverter`, `roofing`, `hvac`, `product`. When a category is specified, the response includes a richer, category-specific `specs` object (see [Category Specs](#category-specific-specs) below).
+  You can select one of the following category scopes directly. See [category specs](#category-specific-specs) for available fields.
 
   | Category | Trade | Description |
   |---|---|---|
   | `module` | `solar` | Solar PV modules with STC/PTC ratings, dimensions, and cell data |
   | `inverter` | `solar` | Solar inverters with pricing adjustments and default flags |
   | `roofing` | `roofing` | Roofing materials with warranty, fire class, and exposure specs |
-  | `hvac` | `hvac` | HVAC systems with SEER2/EER2/HSPF2 ratings and AHRI certification |
-  | `product` | any | Generic hardware and products without a category-specific spec table |
+  | `hvac` | `hvac` | HVAC equipment with available performance specifications |
 </ParamField>
 
 <ParamField query="manufacturer" type="string">
@@ -39,7 +38,7 @@ Requires a valid `x-api-key` header. The endpoint resolves the appropriate datas
 </ParamField>
 
 <ParamField query="sku" type="string">
-  Case-insensitive substring filter on the SKU or model number. For example, `sku=GSX140` matches `"Goodman GSX14024"` and `"GSX14036"`.
+  Case-insensitive substring filter on the SKU. For example, `sku=GSX140` matches `"Goodman GSX14024"` and `"GSX14036"`.
 </ParamField>
 
 <ParamField query="page" type="integer">
@@ -55,19 +54,19 @@ Requires a valid `x-api-key` header. The endpoint resolves the appropriate datas
 <CodeGroup>
 ```http Browse all HVAC equipment
 GET /api/v1/catalog/equipment?trade=hvac&category=hvac&per_page=25 HTTP/1.1
-Host: homeservicedata.org
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 
 ```http Search by manufacturer and SKU
-GET /api/v1/catalog/equipment?manufacturer=Goodman&sku=GSX14 HTTP/1.1
-Host: homeservicedata.org
+GET /api/v1/catalog/equipment?trade=hvac&manufacturer=Goodman&sku=GSX14 HTTP/1.1
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 
 ```http Solar modules, page 2
 GET /api/v1/catalog/equipment?trade=solar&category=module&page=2&per_page=50 HTTP/1.1
-Host: homeservicedata.org
+Host: www.homeservicedata.org
 x-api-key: YOUR_API_KEY
 ```
 </CodeGroup>
@@ -82,14 +81,14 @@ const params = new URLSearchParams({
 });
 
 const response = await fetch(
-  `https://homeservicedata.org/api/v1/catalog/equipment?${params}`,
+  `https://www.homeservicedata.org/api/v1/catalog/equipment?${params}`,
   { headers: { "x-api-key": process.env.HSD_API_KEY! } }
 );
 
 const { data, error, meta } = await response.json();
 if (error) throw new Error(error);
 // data is ProductEquipmentRecord[]
-// meta.total_pages tells you how many pages remain
+// meta.total_pages is the total number of result pages
 ```
 
 ## Response
@@ -285,7 +284,7 @@ When you filter by `category`, the `specs` object on each record contains the fu
 </CardGroup>
 
 <Tip>
-  Always pass `category` when you know the type of equipment you need. This enables an inner join against the spec table, which filters out any records that do not have a spec entry — ensuring every record in the response has a fully populated `specs` object.
+  A category filter narrows the records. Individual specification fields can still be missing.
 </Tip>
 
 ## Errors
@@ -301,5 +300,5 @@ When you filter by `category`, the `specs` object on each record contains the fu
 ## Related Endpoints
 
 - **[Search](/api-reference/search)** — Find equipment by name or SKU without knowing the category upfront, alongside results from other dataset types.
-- **Quote Context (`/api/v1/quote-context`)** — Returns a pre-assembled, quote-ready bundle that includes recommended equipment options, finance programs, incentives, and utility rates for a specific address and trade. Use this instead of the catalog endpoint when building a quote flow that needs fully contextualized data.
+- [Quote Context](/api-reference/quote-context) combines catalog rows with finance and location context. The equipment remains context-only.
 - **Hardware Inverters (`/api/v1/hardware/inverters`)** — A legacy endpoint that returns solar inverter records in the original `InverterRecord` shape. New integrations should prefer the catalog endpoint with `category=inverter`.

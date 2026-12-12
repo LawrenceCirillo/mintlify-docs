@@ -4,7 +4,7 @@ sidebarTitle: "Data Packets"
 description: "Named, versioned datasets in finance, equipment, and context domains. Each packet has its own API endpoint, access scope, and quote-safe coverage."
 ---
 
-Home Service Data organizes every dataset into a **data packet**: a named, versioned collection of records that you can fetch via API, sync incrementally, and filter by quote-safe status. Packets belong to one of three domains — Finance, Equipment, or Context — and each packet is independently scoped, versioned, and reviewed. When you request access to the platform, you request access to specific packets at a specific level, not to a single monolithic database.
+A **data packet** is a named collection of records. You request access to specific packets, each with its own scope, version and review rules.
 
 ## What Is a Data Packet?
 
@@ -16,11 +16,11 @@ A data packet is the primary unit of data delivery on Home Service Data. Each pa
 - A **version** — an incrementing number published each time the underlying records are reviewed and updated
 - A **quote-safe count** — the number of records in the current version that carry `quote_safe: true`
 
-Every record in every packet carries a `quote_safe` boolean. You can filter your requests to return only quote-safe records, or receive the full set and filter in your application. See [Quote-Safe Data](/concepts/quote-safe) for the full rules.
+Check the response schema for the relevant `quote_safe` field. Some endpoints place it under `provenance`. Follow [quote-safe data](/concepts/quote-safe) before using a value in a proposal.
 
 ## Available Dataset Keys
 
-The table below lists every packet currently available. Use the **dataset key** exactly as shown when calling API endpoints or the SDK.
+Use the following keys for [dataset sync](/concepts/sync-model). See [access levels](/concepts/access-levels) for other datasets, including the separate [HVAC matching pilot](/api-reference/hvac-match).
 
 | Dataset Key | Title | Description |
 |---|---|---|
@@ -65,7 +65,7 @@ The Finance domain covers three packets that together give you the data needed t
 <Accordion title="finance_fees — Finance Fee Records">
   **Endpoint:** `/api/v1/finance/fees`
 
-  The `finance_fees` packet contains the approved, current dealer-fee and finance-program rows that your quoting tool can use directly to calculate monthly payments. Each record includes the financier name, product title, payment type, interest rate, term in months, fee percentage, and effective/expiry dates. Only rows that have passed lender verification carry `quote_safe: true`.
+  Check published fees against the exact lender, product, applicable dates and fee basis. Confirm applicant eligibility separately.
 
   Key fields: `financier_name`, `product_title`, `payment_type`, `interest_rate`, `term_months`, `fee_percentage`, `effective_date`, `expires_at`, `last_verified_at`, `quote_safe`
 </Accordion>
@@ -101,7 +101,7 @@ The Finance domain covers three packets that together give you the data needed t
 <Accordion title="utility_territory — Utility Territory">
   **Endpoint:** `/api/v1/context/utility-territory`
 
-  Utility provider and service territory records keyed by state, county, city, and ZIP. Used by the utility resolver to map a customer address to their utility provider. Records include coverage level, resolution priority, and geometry status. This packet underpins solar savings calculations and electricity-rate lookups.
+  Use [utility territory records](/api-reference/context-utility-territory) to identify possible providers. Confirm service and the applicable tariff on the customer's current bill.
 
   Key fields: `state_code`, `county_name`, `city_name`, `zip_code`, `coverage_level`, `resolution_priority`, `quote_safe`, `confidence`
 </Accordion>
@@ -109,7 +109,7 @@ The Finance domain covers three packets that together give you the data needed t
 <Accordion title="electricity_rates — Electricity Rate Context">
   **Endpoint:** `/api/v1/context/electricity-rates`
 
-  Regional EIA-sourced electricity averages by state and region, expressed in cents per kWh and USD per kWh across residential, commercial, industrial, and transportation sectors. These are market-analysis averages, not individual tariff schedules. Most records are context-quality (`quote_safe: false`).
+  [Annual EIA averages](/api-reference/context-electricity-rates) compare regions. Even a verified average cannot establish a customer's tariff or savings.
 
   Key fields: `state_code`, `region_name`, `data_year`, `residential_cents_per_kwh`, `commercial_cents_per_kwh`, `residential_usd_per_kwh`, `total_usd_per_kwh`
 </Accordion>
@@ -117,7 +117,7 @@ The Finance domain covers three packets that together give you the data needed t
 <Accordion title="hvac_incentives — HVAC Incentives">
   **Endpoint:** `/api/v1/context/incentives`
 
-  Program-level HVAC incentive records covering federal, state, and utility authority types. Includes effective and expiry dates, stacking rules, and review state. Quote-safe rows carry a verified source URL and passing confidence score.
+  Check [candidate incentives](/api-reference/context-incentives) against the job, effective dates, household, provider and payout method. A bill credit leaves the contractor invoice unchanged.
 
   Key fields: `program_name`, `authority`, `authority_type`, `program_type`, `trade_category`, `effective_date`, `expires_at`, `stacking_rules`, `quote_safe`, `confidence`
 </Accordion>
@@ -141,9 +141,9 @@ The Finance domain covers three packets that together give you the data needed t
 <Accordion title="hvac_ahri_matches — HVAC AHRI Match Context">
   **Endpoint:** `/api/v1/context/ahri-matches`
 
-  AHRI and ENERGY STAR matched-system records pairing outdoor and indoor units with certified efficiency ratings. Records include SEER2, EER2, HSPF2, and heating capacity at multiple temperature points. AHRI records require a license entitlement before they become quote-safe. See [Quote-Safe Data](/concepts/quote-safe) for the AHRI gate.
+  [Matched-system records](/api-reference/context-ahri) require production access. Verify licensed data rights, both model numbers and the review state before using any rating.
 
-  Key fields: `ahri_reference_number`, `outdoor_unit_brand_name`, `outdoor_unit_model_number`, `indoor_unit_brand_name`, `indoor_unit_model_number`, `seer2_rating`, `hspf2_rating`, `cooling_capacity_btu_h`, `exact_match`, `quote_safe`
+  Look for `ahri_reference_number`, `outdoor_unit.model`, `indoor_unit.model`, `ratings`, `verification.exact_match` and `quote_safe` in direct lookup responses.
 </Accordion>
 
 ## Access Scoping Per Packet

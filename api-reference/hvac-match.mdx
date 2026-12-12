@@ -1,0 +1,100 @@
+---
+title: "HVAC model number and SKU matching API"
+sidebarTitle: "HVAC matching pilot"
+description: "Match up to 50 HVAC identifiers against an approved release, review ambiguous candidates, export CSV and compare versions."
+---
+
+Use `POST /api/v1/catalog/hvac/match` to check a batch of model numbers or SKUs against a specific equipment release. Use the [equipment catalog](/api-reference/catalog-equipment) for partial searches.
+
+The [paid HVAC pilot](https://www.homeservicedata.org/pilots/hvac) requires an approved release and a workspace key with `sandbox` or `production` access to `hvac_equipment_pilot`. Ordinary `hvac_equipment` access is separate. Agree on coverage and permitted use before sending identifiers.
+
+## Match a batch
+
+Set `HSD_API_KEY` on your server. Replace the fictional identifier and manufacturer with values from your test set.
+
+```bash
+curl -sS "https://www.homeservicedata.org/api/v1/catalog/hvac/match" \
+  -H "x-api-key: $HSD_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"lookups":[{"identifier":"DEMO-24","manufacturer":"Example HVAC"}]}'
+```
+
+Send 1–50 objects in `lookups`. Each needs a nonblank `identifier` and may include a nonblank `manufacturer`. Each field accepts up to 100 characters. Keep the UTF-8 JSON body within 32,768 bytes.
+
+Matching ignores case and leading or trailing spaces. It compares the identifier to both `sku` and `model_number`. Preserve punctuation, internal spaces and suffixes. A supplied manufacturer must also match.
+
+## Read the response
+
+The following example uses fictional records and abbreviated request metadata. Results follow input order.
+
+```json
+{
+  "data": {
+    "release": {
+      "id": "e8c2725d-0329-4151-a32a-4d47179baa19",
+      "version": 3,
+      "published_at": "2026-10-02T12:00:00Z",
+      "coverage": "Example HVAC demo series",
+      "permitted_use": "Internal evaluation only",
+      "record_count": 4,
+      "source": {
+        "title": "Demo product list",
+        "url": "https://example.org/demo",
+        "verified_at": "2026-10-01T12:00:00Z",
+        "expires_on": null,
+        "attribution": null
+      }
+    },
+    "results": [
+      {
+        "lookup": { "identifier": "DEMO-24", "manufacturer": "Example HVAC" },
+        "status": "exact",
+        "candidate_count": 1,
+        "candidates": [
+          {
+            "equipment_id": "e4f2ff68-cc6a-4052-bc9e-41d8da5c7378",
+            "manufacturer": "Example HVAC",
+            "sku": "SKU-024",
+            "model_number": "DEMO-24",
+            "equipment_type": "Heat pump",
+            "series": null,
+            "tonnage": 2,
+            "seer2": null,
+            "hspf2": null,
+            "cooling_btu_h": null,
+            "refrigerant": null
+          }
+        ]
+      }
+    ]
+  },
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" }
+}
+```
+
+| Status | Meaning | Integration action |
+|---|---|---|
+| `exact` | One equipment row matched in this release | Keep the equipment ID, release ID and source together. |
+| `ambiguous` | Multiple rows matched | Retry with a known manufacturer or send for review. Only the first 10 candidates appear, even when `candidate_count` is larger. |
+| `no_match` | No rows matched in this release | Check spelling, suffix and coverage. Preserve the original input for review. |
+
+<Warning>
+  An exact equipment match cannot establish system compatibility, a certified rating, incentive eligibility or a quote price. Keep missing specifications null. See [why the indoor pairing matters](https://www.homeservicedata.org/research/hvac) and [matched-system records](/api-reference/context-ahri).
+</Warning>
+
+## Reproduce a run and review changes
+
+Fetch the current release before splitting a large file into batches.
+
+```bash
+curl -sS "https://www.homeservicedata.org/api/v1/catalog/hvac/match" \
+  -H "x-api-key: $HSD_API_KEY"
+```
+
+1. Read `data.release.id`. Check the release’s `coverage`, `permitted_use` and source dates.
+2. Add `?release=UUID` to each POST to keep batches on that release. Append `&format=csv` for a CSV download. Each candidate gets a row and an unmatched lookup gets one row with blank equipment fields.
+3. Compare releases with `GET /api/v1/catalog/hvac/match?release=NEW_UUID&since=OLD_UUID`. Replace both placeholders with actual release IDs. Read `data.change_count` and `data.changes` for `added`, `removed` or `updated` equipment. Follow the relative `data.next_url` on the same host with the same key until it is null. Pages contain up to 100 changes.
+4. Recheck your [matching test set](https://www.homeservicedata.org/guides/hvac-model-matching-test-set) against the new release. Compare wrong exact matches, ambiguous results and misses separately.
+
+A `400` indicates invalid inputs. Check workspace access on `403` and release availability on `404`. A `409` means the baseline is unavailable or newer than the target. Fetch the current release and rerun the batch.

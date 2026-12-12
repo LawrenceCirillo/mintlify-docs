@@ -4,17 +4,17 @@ sidebarTitle: "Quote Context"
 description: "Composite endpoint bundling finance products, equipment, incentives, climate data, labor adders, permits, utility territory, and coverage details for supported quote workflows."
 ---
 
-The `/api/v1/quote-context` endpoint is the primary entry point for building home-service quotes. Rather than stitching together five or six separate API calls, you send one GET request and receive finance options, equipment records, incentive eligibility, climate context, labor adders, permit requirements, and utility territory resolution in a single response. Every response also includes a `coverage` object that summarizes how many quote-safe records were returned and surfaces any data gaps or unresolved requirements so your quoting tool can decide whether it has enough information to present a price.
+Use this endpoint to find finance options, catalog equipment and local context for a job. Read `coverage` for data gaps. For a replacement estimate from your private price book, use the [workspace quote workflow](/api-reference/quote-workflow).
 
 ## Request
 
 ```
-GET https://homeservicedata.org/api/v1/quote-context
+GET https://www.homeservicedata.org/api/v1/quote-context
 ```
 
 ### Authentication
 
-All requests must include your API key in the `x-api-key` header. This endpoint requires a **production** access tier.
+Pass an `x-api-key` with `sandbox` or `production` access to `quote_context`. Use production access for live work. The bundle does not grant access to the standalone endpoints.
 
 ### Query Parameters
 
@@ -27,7 +27,7 @@ All requests must include your API key in the `x-api-key` header. This endpoint 
 </ParamField>
 
 <ParamField query="state" type="string">
-  Two-letter U.S. state code (e.g. `GA`, `CA`, `TX`). Used to filter finance products, incentives, permits, and climate records to the given state. Must be exactly two uppercase letters; otherwise a `400` is returned.
+  Two-letter U.S. state code for geographic context. Verify financing eligibility separately. The finance fee rows are not filtered by state.
 </ParamField>
 
 <ParamField query="county" type="string">
@@ -43,13 +43,13 @@ All requests must include your API key in the `x-api-key` header. This endpoint 
 </ParamField>
 
 <ParamField query="address" type="string">
-  Full postal address (street, city, state, ZIP). Maximum **300 characters**. When provided, the API resolves utility territory for the address and includes the result in `context.utility_territory_resolution`. The raw address is **never stored** — only the resolution result is retained. Triggering utility territory resolution consumes from a separate rate-limit budget; see the note below.
+  Full service address, up to 300 characters. Triggers a separately budgeted [utility lookup](/api-reference/context-utility-territory). The response marks `inputs.address_redacted`. Avoid logging addresses or geocoding results.
 </ParamField>
 
 #### Finance Filters
 
 <ParamField query="financier" type="string">
-  Filter finance products to a specific lender by slug (e.g. `goodleap`, `mosaic`). The value is slugified before matching.
+  Filter finance products to a specific lender by slug (e.g. `goodleap`, `mosaic`). Use the exact provider slug.
 </ParamField>
 
 <ParamField query="payment_type" type="string">
@@ -105,7 +105,7 @@ All requests must include your API key in the `x-api-key` header. This endpoint 
 ---
 
 <Note>
-  The `address` field is used **only** for utility territory resolution during the current request. It is never persisted, logged, or associated with your API key. The `inputs.address_redacted` field in the response is a boolean that confirms whether an address was supplied — the address itself is not echoed back.
+  Address resolution identifies candidate providers. It cannot confirm the customer's service plan, rate or savings.
 </Note>
 
 <Warning>
@@ -214,11 +214,11 @@ All requests must include your API key in the `x-api-key` header. This endpoint 
     </ResponseField>
 
     <ResponseField name="finance" type="array">
-      Array of finance product records matching the trade and applied filters. Each object contains program details, dealer fees, payment options, and quote-safe status.
+      [Finance pricing](/api-reference/finance-pricing) rows. Check `provenance.quote_safe`, `dealer_fee_percentage` and the effective dates. Verify eligibility separately.
     </ResponseField>
 
     <ResponseField name="equipment" type="array">
-      Array of equipment catalog records matching the trade and applied filters. Each object contains manufacturer, SKU, pricing, and quote-safe status.
+      [Equipment catalog](/api-reference/catalog-equipment) candidates. Each has `provenance.quote_safe: false`. Keep catalog costs out of customer totals.
     </ResponseField>
 
     <ResponseField name="context" type="object">
@@ -257,7 +257,7 @@ All requests must include your API key in the `x-api-key` header. This endpoint 
 
 <CodeGroup>
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/quote-context \
+curl -G https://www.homeservicedata.org/api/v1/quote-context \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "state=GA" \
@@ -266,7 +266,7 @@ curl -G https://homeservicedata.org/api/v1/quote-context \
 ```
 
 ```bash cURL — with address
-curl -G https://homeservicedata.org/api/v1/quote-context \
+curl -G https://www.homeservicedata.org/api/v1/quote-context \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "address=123 Peachtree St NE, Atlanta, GA 30309" \
@@ -275,7 +275,7 @@ curl -G https://homeservicedata.org/api/v1/quote-context \
 ```
 
 ```bash cURL — solar with equipment filters
-curl -G https://homeservicedata.org/api/v1/quote-context \
+curl -G https://www.homeservicedata.org/api/v1/quote-context \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=solar" \
   --data-urlencode "state=CA" \
@@ -286,66 +286,21 @@ curl -G https://homeservicedata.org/api/v1/quote-context \
 ```
 </CodeGroup>
 
-### Response
+### Response excerpt
+
+This example shows selected fields from `data.coverage` for a request that returned finance and equipment rows. Inspect the individual records even if the warning list is empty.
 
 ```json
 {
-  "data": {
-    "trade": "hvac",
-    "inputs": {
-      "state": "GA",
-      "county": "Fulton",
-      "county_fips": null,
-      "city": null,
-      "utility": null,
-      "measure": "air_source_heat_pump",
-      "address_redacted": false,
-      "financier": null,
-      "payment_type": null,
-      "term_months": null,
-      "equipment_category": null,
-      "manufacturer": null,
-      "sku": null,
-      "equipment_id": null
-    },
-    "coverage": {
-      "finance_records": 18,
-      "equipment_records": 25,
-      "equipment_total_available": 142,
-      "context_records": {
-        "climate": 3,
-        "incentives": 5,
-        "labor_adders": 4,
-        "permits": 2,
-        "finance_eligibility": 6,
-        "utility_territory": 0
-      },
-      "quote_safe_summary": {
-        "finance": { "total": 18, "quote_safe": 16, "not_quote_safe": 2 },
-        "equipment": { "total": 25, "quote_safe": 22, "not_quote_safe": 3 },
-        "climate": { "total": 3, "quote_safe": 3, "not_quote_safe": 0 },
-        "incentives": { "total": 5, "quote_safe": 4, "not_quote_safe": 1 },
-        "labor_adders": { "total": 4, "quote_safe": 4, "not_quote_safe": 0 },
-        "permits": { "total": 2, "quote_safe": 2, "not_quote_safe": 0 },
-        "finance_eligibility": { "total": 6, "quote_safe": 6, "not_quote_safe": 0 },
-        "utility_territory": { "total": 0, "quote_safe": 0, "not_quote_safe": 0 }
-      },
-      "unresolved_requirements": [],
-      "warnings": []
-    },
-    "finance": [ /* finance product records */ ],
-    "equipment": [ /* equipment catalog records */ ],
-    "context": {
-      "equipment_incentive_context": null,
-      "climate": [ /* climate context records */ ],
-      "incentives": [ /* incentive records */ ],
-      "labor_adders": [ /* labor adder records */ ],
-      "permits": [ /* permit records */ ],
-      "finance_eligibility": [ /* eligibility records */ ],
-      "utility_territory_resolution": null
-    }
+  "finance_records": 2,
+  "equipment_records": 3,
+  "quote_safe_summary": {
+    "finance": { "total": 2, "quote_safe": 2, "not_quote_safe": 0 },
+    "equipment": { "total": 3, "quote_safe": 0, "not_quote_safe": 3 }
   },
-  "error": null,
-  "meta": { "request_id": "req_01J...", "api_version": "2026-06-30" }
+  "unresolved_requirements": [],
+  "warnings": []
 }
 ```
+
+See [quoting tools](/guides/quoting-tools) for an example of handling a mixed response.

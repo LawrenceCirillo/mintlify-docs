@@ -9,7 +9,7 @@ The roofing context endpoint returns manufacturer-backed shingle and roofing mat
 **Endpoint**
 
 ```
-GET https://homeservicedata.org/api/v1/context/roofing
+GET https://www.homeservicedata.org/api/v1/context/roofing
 ```
 
 ## Query Parameters
@@ -39,7 +39,7 @@ GET https://homeservicedata.org/api/v1/context/roofing
 </ParamField>
 
 <ParamField query="include_states" type="boolean" default="false">
-  When `true` and `include_labor=true`, state-level labor records are included alongside metro records.
+  When `true` and `include_labor=true`, you can include state-level labor records.
 </ParamField>
 
 <ParamField query="limit" type="integer" default="100">
@@ -102,7 +102,7 @@ GET https://homeservicedata.org/api/v1/context/roofing
 </ResponseField>
 
 <Tip>
-  Class 4 impact-rated shingles (`impact_rating_class=4`) often qualify for homeowner insurance discounts. Surfacing this spec in a quote can strengthen close rates in hail-prone markets.
+  Confirm the impact rating on the exact product line and check the insurer's current requirements. A Class 4 rating alone cannot establish a homeowner's discount.
 </Tip>
 
 ## Example Request
@@ -110,16 +110,15 @@ GET https://homeservicedata.org/api/v1/context/roofing
 <CodeGroup>
 
 ```bash Materials Only
-curl -G https://homeservicedata.org/api/v1/context/roofing \
+curl -G https://www.homeservicedata.org/api/v1/context/roofing \
   -H "x-api-key: YOUR_API_KEY" \
-  --data-urlencode "manufacturer=GAF" \
   --data-urlencode "impact_rating_class=4" \
   --data-urlencode "quote_safe=true" \
   --data-urlencode "limit=5"
 ```
 
 ```bash Materials with Labor
-curl -G https://homeservicedata.org/api/v1/context/roofing \
+curl -G https://www.homeservicedata.org/api/v1/context/roofing \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "manufacturer=GAF" \
   --data-urlencode "include_labor=true" \
@@ -129,18 +128,21 @@ curl -G https://homeservicedata.org/api/v1/context/roofing \
 
 </CodeGroup>
 
-## Example Response
+## Example response
+
+These fictional specifications illustrate the response schema. Verify the exact material and installation requirements before quoting.
 
 ```json
 {
-  "success": true,
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" },
   "data": {
     "materials": [
       {
         "record_id": "rfg_01hzka1bc2de3fg4hi5jk6cdef",
         "product_id": "prd_01hzka1bc2de3fg4hi5gaf001",
-        "manufacturer": "GAF",
-        "product_line": "Timberline HDZ",
+        "manufacturer": "Example Roofing",
+        "product_line": "Demo Class 4",
         "material_type": "asphalt_shingle",
         "specs": {
           "warranty_years": 30,
@@ -156,7 +158,7 @@ curl -G https://homeservicedata.org/api/v1/context/roofing \
         "confidence": "high",
         "provenance": {
           "source_document_id": "doc_01hzka1bc2de3fg4hi5gafhdz",
-          "source_url": "https://www.gaf.com/en-us/roofing-products/residential-roofing/shingles/timberline-hdz",
+          "source_url": "https://example.org/roofing/demo",
           "last_verified_at": "2024-10-01T00:00:00Z",
           "trust_basis": "roofing_material_context"
         }

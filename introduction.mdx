@@ -4,7 +4,7 @@ sidebarTitle: "Introduction"
 description: "Home Service Data delivers source-labeled datasets for solar, HVAC, roofing, finance, utility, permits, and labor with quote-safe flags where records are approved for quote use."
 ---
 
-Home Service Data gives quoting tools, CRMs, and workflow systems one API for residential finance, equipment, incentive, utility, labor, and permit context. Records are source-tracked and marked quote-safe or context-only.
+Home Service Data gives quoting tools, CRMs, and workflow systems one API for residential finance, equipment, incentive, utility, labor, and permit context. Start with a dataset that fits the decision you need to make.
 
 ## What you can do with Home Service Data
 
@@ -31,21 +31,21 @@ Home Service Data gives quoting tools, CRMs, and workflow systems one API for re
 
 ## How it works
 
-Home Service Data continuously monitors source documents—lender rate sheets, equipment catalogs, incentive program pages, BLS labor data, EIA electricity tables, and utility territory files. When sources change, reviewers update and publish new dataset versions. Every record carries a source link, a review status, a confidence score, and a `quote_safe` flag.
+Use the [equipment catalog](/api-reference/catalog-equipment) to find candidates, the [HVAC matching pilot](/api-reference/hvac-match) to check identifiers against an approved release and [AHRI matches](/api-reference/context-ahri) for matched-system ratings. Each has its own access requirements.
 
-Your API key scopes which datasets you can access and at what level (sample, sandbox, or production). All data is delivered as JSON over HTTPS.
+Your API key scopes which datasets you can access and at what level (sample, sandbox, or production). The API returns JSON over HTTPS by default. The matching pilot also supports CSV.
 
 ## Quote-safe vs. context-only
 
-Every record returned by the API includes a `quote_safe` boolean. Records where `quote_safe: true` have passed source review and are approved for use in customer-facing quotes. Records where `quote_safe: false` are useful as background context but should not be presented to customers as final pricing.
+A reviewed finance fee and a catalog price can appear in the same response. Check the relevant row and its source before using it. Catalog prices, sample data and regional averages cannot establish what a customer owes.
 
 <Note>
-  Check `quote_safe` on every record before using it in a live quote. See [Quote-Safe Data](/concepts/quote-safe) for the full policy.
+  See [quote-safe data](/concepts/quote-safe) for field paths and permitted uses.
 </Note>
 
 ## Supported trades
 
-Home Service Data covers: **solar**, **HVAC**, **roofing**, **plumbing**, and **electrical**. Most dataset endpoints accept a `trade` parameter to filter results to a specific vertical.
+The API recognizes solar, HVAC, roofing, plumbing and electrical on selected routes. Coverage and filters vary by endpoint. Check [access levels](/concepts/access-levels) for the dataset you need.
 
 ## Next steps
 

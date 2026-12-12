@@ -4,14 +4,14 @@ sidebarTitle: "Sync Snapshot"
 description: "Download a complete, versioned snapshot of any Home Service Data dataset and receive a cursor to begin incremental sync with the changes endpoint."
 ---
 
-The `/api/v1/sync/snapshot` endpoint downloads every current record in a named dataset in a single paginated response. Each snapshot response includes a **version object** with a `cursor` string that acts as a bookmark — after loading the initial snapshot, pass that cursor to [`/api/v1/sync/changes`](/api-reference/sync-changes) to receive only the records that changed since your last sync. This two-step pattern (snapshot once, then poll changes) keeps your CRM or quoting database up to date without re-downloading entire datasets on every run.
+Load one page of a published dataset. Fetch every page before you start [incremental sync](/api-reference/sync-changes).
 
-The endpoint supports **conditional GET** via the `ETag` / `If-None-Match` mechanism. If nothing has changed since your last snapshot, the API returns `304 Not Modified` with an empty body, saving both bandwidth and API quota.
+The endpoint supports **conditional GET** via the `ETag` / `If-None-Match` mechanism. If nothing has changed since your last snapshot, the API returns `304 Not Modified` with an empty body, saving bandwidth.
 
 ## Request
 
 ```
-GET https://homeservicedata.org/api/v1/sync/snapshot
+GET https://www.homeservicedata.org/api/v1/sync/snapshot
 ```
 
 ### Authentication
@@ -28,41 +28,43 @@ All requests must include your API key in the `x-api-key` header. The required a
   | `finance_fees` | Dealer-fee and finance-program rows used by quote tools |
   | `finance_products` | Finance product catalog |
   | `finance_eligibility` | Eligibility rules by trade, state, county, and measure |
-  | `equipment_pricing` | Equipment catalog with pricing |
+  | `equipment_pricing` | Equipment price observations |
   | `utility_territory` | Utility territory boundary data |
-  | `electricity_rates` | Electricity rate data by territory |
+  | `electricity_rates` | Annual regional electricity averages |
   | `hvac_incentives` | HVAC-specific rebate and incentive programs |
   | `hvac_climate` | HVAC climate context by county |
   | `hvac_labor` | HVAC labor adder records |
-  | `hvac_ahri_matches` | AHRI-certified HVAC system match records |
+  | `hvac_ahri_matches` | HVAC matched-system records subject to data rights and row review |
 </ParamField>
 
 <ParamField query="trade" type="string">
-  Optional trade filter. When provided, only records for that trade category are returned. Must be one of `solar`, `hvac`, `roofing`, `plumbing`, or `electrical`. Not all datasets carry trade-scoped records — for trade-agnostic datasets the parameter is accepted but has no filtering effect.
+  Use only for `finance_fees`, `finance_products`, `finance_eligibility`, `equipment_pricing`, `hvac_incentives` and `hvac_labor`. Unsupported datasets return `400` when `trade` is supplied.
 </ParamField>
 
 <ParamField query="limit" type="integer">
-  Maximum number of records to return. The ceiling varies by dataset (up to `5000` for high-volume datasets like `finance_fees`). When omitted, the dataset's default maximum is used. Lowering the limit is useful during development or when testing incremental sync without pulling full production volumes.
+  Maximum number of records to return. The ceiling varies by dataset (up to `5000` for high-volume datasets like `finance_fees`). Defaults to 1000, subject to the dataset maximum. Lowering the limit is useful during development or when testing incremental sync without pulling full production volumes.
 </ParamField>
 
 ---
 
-### Conditional GET (ETag)
+### Conditional GET and pagination
 
-Every `200` response includes an `ETag` response header. Store that value and include it as `If-None-Match` on your next request. If the dataset version and limit parameters have not changed, the API returns `304 Not Modified` with no body, and no quota is charged for the data transfer.
+Pass `cursor` only to continue a snapshot using the returned `data.sync.next_url`. Keep the same dataset and trade filters.
+
+Store the `ETag` for the exact page. Pass its unchanged value, including quotes, as `If-None-Match` on a repeat request. A matching tag returns `304` with no response body.
 
 ```bash
 # First request — no ETag yet
-curl https://homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
+curl https://www.homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
   -H "x-api-key: YOUR_API_KEY" \
   -i
 
-# Subsequent request — send stored ETag
-curl https://homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
+# Repeat after assigning the returned ETag to ETAG
+curl https://www.homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
   -H "x-api-key: YOUR_API_KEY" \
-  -H 'If-None-Match: "v42:finance_fees:all:5000"' \
+  -H "If-None-Match: $ETAG" \
   -i
-# → HTTP 304 Not Modified (no body, no data charge)
+# → HTTP 304 Not Modified (no body)
 ```
 
 ---
@@ -114,10 +116,13 @@ curl https://homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
           ETag value. Store this and send it as `If-None-Match` on your next snapshot request to detect whether anything has changed.
         </ResponseField>
         <ResponseField name="cursor" type="string | null">
-          Same value as `version.cursor`. Store this as your starting bookmark for incremental sync.
+          Version cursor. Save it only after installing the last page.
         </ResponseField>
+        <ResponseField name="has_more" type="boolean">Continue the snapshot while true.</ResponseField>
+        <ResponseField name="next_url" type="string | null">Relative URL with the next page cursor. Null on the final page.</ResponseField>
+        <ResponseField name="next_cursor" type="string | null">Opaque continuation token for the next snapshot page.</ResponseField>
         <ResponseField name="changes_url" type="string | null">
-          Pre-built URL for the first incremental changes request using this snapshot's cursor. `null` if no cursor is available. Example: `/api/v1/sync/changes?dataset=finance_fees&since=v42%3A...`
+          URL for the first changes poll. Null while snapshot pages remain or no version cursor is available.
         </ResponseField>
       </Expandable>
     </ResponseField>
@@ -130,88 +135,28 @@ curl https://homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees \
 
 <CodeGroup>
 ```bash cURL — finance fees snapshot
-curl -G https://homeservicedata.org/api/v1/sync/snapshot \
+curl -G https://www.homeservicedata.org/api/v1/sync/snapshot \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "dataset=finance_fees"
 ```
 
-```bash cURL — HVAC climate snapshot (trade-filtered)
-curl -G https://homeservicedata.org/api/v1/sync/snapshot \
+```bash cURL — HVAC climate snapshot
+curl -G https://www.homeservicedata.org/api/v1/sync/snapshot \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "dataset=hvac_climate" \
-  --data-urlencode "trade=hvac" \
   --data-urlencode "limit=200"
 ```
 
 ```bash cURL — conditional GET
-curl -G https://homeservicedata.org/api/v1/sync/snapshot \
+curl -G https://www.homeservicedata.org/api/v1/sync/snapshot \
   -H "x-api-key: YOUR_API_KEY" \
-  -H 'If-None-Match: "v42:finance_fees:all:5000"' \
+  -H "If-None-Match: $ETAG" \
   --data-urlencode "dataset=finance_fees"
 ```
 </CodeGroup>
 
-### Response — 200 OK
+### Finish the snapshot
 
-```json
-{
-  "data": {
-    "dataset": {
-      "key": "finance_fees",
-      "title": "Finance Fee Records",
-      "endpoint": "/api/v1/finance/fees",
-      "source": "current_finance_fee_records",
-      "trade": "all"
-    },
-    "version": {
-      "id": "018f3a2b-1c4d-7e8f-9012-3b4c5d6e7f80",
-      "number": 42,
-      "cursor": "v42:finance_fees:all",
-      "published_at": "2025-01-15T18:30:00.000Z",
-      "row_count": 1248,
-      "quote_safe_count": 1201,
-      "change_summary": {
-        "upserted": 14,
-        "deleted": 2,
-        "unchanged": 1232
-      }
-    },
-    "records": [
-      {
-        "finance_program_version_id": "018f3a2b-0000-7e8f-0001-3b4c5d6e7f01",
-        "trade_category": "solar",
-        "financier_name": "GoodLeap",
-        "financier_slug": "goodleap",
-        "product_title": "GoodLeap 25-Year 5.99%",
-        "quote_safe": true
-        /* additional fields vary by dataset */
-      }
-    ],
-    "sync": {
-      "mode": "snapshot",
-      "etag": "\"v42:finance_fees:all:5000\"",
-      "cursor": "v42:finance_fees:all",
-      "changes_url": "/api/v1/sync/changes?dataset=finance_fees&since=v42%3Afinance_fees%3Aall"
-    }
-  },
-  "error": null,
-  "meta": { "request_id": "req_01J...", "api_version": "2026-06-30" }
-}
-```
+When `data.sync.has_more` is true, follow the relative `data.sync.next_url` on `https://www.homeservicedata.org` using the same key. A complete snapshot has `has_more: false` and `next_url: null`. If `version` is null, no published version is available.
 
-### Response — 304 Not Modified
-
-When `If-None-Match` matches the current ETag, the API returns an empty `304` response with no body.
-
-```
-HTTP/1.1 304 Not Modified
-ETag: "v42:finance_fees:all:5000"
-X-HSD-Dataset: finance_fees
-X-HSD-Cursor: v42:finance_fees:all
-```
-
----
-
-## Next Steps
-
-Once you have a snapshot cursor, use [Sync Changes](/api-reference/sync-changes) to poll for incremental updates without re-downloading the full dataset.
+Commit the full snapshot and `data.sync.cursor` together. Then use `data.sync.changes_url` or [Sync Changes](/api-reference/sync-changes). See [the sync integration guide](/guides/sync-integration) for a working pagination loop.

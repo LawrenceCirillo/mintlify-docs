@@ -94,8 +94,8 @@ Scenario inputs change the metric calculations in real time without reloading th
 
 Every record in the compare workspace displays its verification status clearly — not buried in a tooltip.
 
-- **`quote_safe: true`** — The record has passed the full Home Service Data verification cycle and is safe to use in customer-facing quotes and binding calculations.
-- **`quote_safe: false`** — The record has not yet completed verification. It may be useful for internal research but should not appear in customer quotes.
+- **`quote_safe: true`** applies to a reviewed fact. Confirm permitted use, source, dates and job-specific conditions before you use it. [Quote-safe data](/concepts/quote-safe) explains which values remain context.
+- **`quote_safe: false`** marks context-only records. Keep them out of customer calculations.
 - **Confidence level** — A qualitative rating (`high`, `medium`, `low`) that reflects source coverage and data freshness.
 - **Unresolved requirements** — Specific conditions that must be met before a record can be considered quote-safe, listed per record in the trust panel.
 

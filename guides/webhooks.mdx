@@ -37,8 +37,8 @@ Every webhook delivery posts a signed JSON body with this outer shape:
     "trigger": "admin_publish",
     "published_by": "system",
     "published_at": "2025-01-15T14:32:00Z",
-    "pull_deltas_url": "https://homeservicedata.org/api/v1/sync/changes?dataset=finance_fees&since=finance_fees%3Av42%3A...",
-    "snapshot_url": "https://homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees&trade=hvac",
+    "pull_deltas_url": "https://www.homeservicedata.org/api/v1/sync/changes?dataset=finance_fees&since=finance_fees%3Av42%3A...",
+    "snapshot_url": "https://www.homeservicedata.org/api/v1/sync/snapshot?dataset=finance_fees&trade=hvac",
     "requires_snapshot": false
   },
   "createdAt": "2025-01-15T14:32:00Z",
@@ -63,34 +63,9 @@ Every webhook delivery posts a signed JSON body with this outer shape:
 | `snapshot_url` | string | Pre-built URL to call for a full snapshot of this dataset |
 | `requires_snapshot` | boolean | `true` when `previous_cursor` is `null` — signals you must fetch the full snapshot |
 
-## Using `pull_deltas_url`
+## Use a signed notification to refresh your cache
 
-The `pull_deltas_url` field is a ready-to-use URL that encodes exactly the delta between the previous version and the new one. Call it immediately after receiving the event to get only the records that changed — no need to calculate parameters manually.
-
-When `requires_snapshot` is `true`, it means this is the first version ever published for the dataset (there is no previous cursor to delta from). In that case, use `snapshot_url` instead of `pull_deltas_url` to seed your local table.
-
-```typescript
-const webhookDelivery = await request.json();
-const payload = webhookDelivery.payload;
-
-if (payload.requires_snapshot) {
-  // First publish — fetch the full snapshot
-  const response = await fetch(payload.snapshot_url, {
-    headers: { "x-api-key": process.env.HSD_API_KEY! },
-  });
-  const { data } = await response.json();
-  await seedDatabase(data.records);
-  await db.setCursor(payload.dataset_key, data.sync.cursor);
-} else {
-  // Incremental update — pull only what changed
-  const response = await fetch(payload.pull_deltas_url, {
-    headers: { "x-api-key": process.env.HSD_API_KEY! },
-  });
-  const { data } = await response.json();
-  await applyChanges(data.changes);
-  await db.setCursor(payload.dataset_key, data.latest_cursor);
-}
-```
+Treat a verified event as a reason to check for changes. Start from your own committed cursor so delayed or duplicate events cannot skip updates. If a snapshot is required or no cursor exists, load every snapshot page. Follow the [sync integration guide](/guides/sync-integration) and send your key only to the canonical API host.
 
 ## Setting up your webhook endpoint
 
@@ -103,7 +78,7 @@ if (payload.requires_snapshot) {
 
     function verifyHsdSignature(secret: string, requestBody: string, timestamp: string, signatureHeader: string | null) {
       const received = signatureHeader?.replace(/^sha256=/, "");
-      if (!received || !timestamp) return false;
+      if (!received || !/^[0-9a-f]{64}$/.test(received) || !/^\d+$/.test(timestamp)) return false;
 
       const expected = createHmac("sha256", secret)
         .update(`${timestamp}.${requestBody}`)
@@ -132,45 +107,16 @@ if (payload.requires_snapshot) {
       const { type, payload, deliveryId } = body;
 
       if (type === "dataset.version.published") {
-        // Process asynchronously so you respond quickly
-        void processDatasetUpdate(payload, deliveryId);
+        // Your queue must persist the job and deduplicate by delivery ID.
+        await enqueueSyncOnce(deliveryId, payload.dataset_key, payload.requires_snapshot);
       }
 
       return Response.json({ received: true });
     }
 
-    async function processDatasetUpdate(payload: {
-      dataset_key: string;
-      requires_snapshot: boolean;
-      pull_deltas_url: string;
-      snapshot_url: string;
-      cursor: string;
-    }, deliveryId: string) {
-      const url = payload.requires_snapshot
-        ? payload.snapshot_url
-        : payload.pull_deltas_url;
-
-      const response = await fetch(url, {
-        headers: { "x-api-key": process.env.HSD_API_KEY! },
-      });
-
-      const { data, error } = await response.json();
-
-      if (error) {
-        console.error(`[webhook] Sync error for ${payload.dataset_key}:`, error);
-        return;
-      }
-
-      if (payload.requires_snapshot) {
-        await seedDatabase(data.records);
-      } else {
-        await applyChanges(data.changes);
-      }
-
-      await db.setCursor(payload.dataset_key, payload.cursor);
-      console.log(`[webhook] ${payload.dataset_key} updated to v${payload.cursor} from delivery ${deliveryId}`);
-    }
     ```
+
+    Implement `enqueueSyncOnce` using your durable queue. Return success only after the job is stored. Reject stale timestamps according to your replay policy.
 
   </Step>
   <Step title="Register or review the endpoint in the Dashboard">

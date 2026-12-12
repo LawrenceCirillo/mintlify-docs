@@ -10,7 +10,7 @@ The API Keys page is where you create and manage the credentials that authentica
 
 <Steps>
   <Step title="Open the API Keys page">
-    Navigate to [https://homeservicedata.org/dashboard](https://homeservicedata.org/dashboard) and select **API Keys** from the left sidebar.
+    Navigate to [https://www.homeservicedata.org/dashboard](https://www.homeservicedata.org/dashboard) and select **API Keys** from the left sidebar.
   </Step>
   <Step title="Start a new key">
     Click **Create Key** to open the key configuration panel.
@@ -43,9 +43,9 @@ Every dataset scope on a key carries one of four access levels. These levels are
 | Level | Description |
 |---|---|
 | **none** | The key has no access to this dataset. Requests to the associated endpoint are rejected with a `403` response. This is the default for any dataset not explicitly added to the key's scope. |
-| **sample** | The key may retrieve a small, fixed sample of records from this dataset. Useful for evaluating schema and field structure in a real environment without exposing full data. |
-| **sandbox** | The key may access a realistic but non-production slice of the dataset. Intended for integration testing and staging environments where you need representative data without full production exposure. |
-| **production** | The key has full access to the current published snapshot of this dataset, including all quote-safe records up to the endpoint's maximum limit. Use this level only for keys deployed in live production applications. |
+| **sample** | Evaluate examples where available. You still need the required dataset access for authenticated routes. |
+| **sandbox** | Test integrations on supported endpoints. Never use sandbox results for live quotes. |
+| **production** | Use the dataset within the approved scope. Check record status and permitted use separately. |
 
 <Note>
   A key's effective access level is always the **lower** of its configured scope level and your workspace's entitlement for that dataset. If your workspace holds `sandbox` entitlement and you configure a key at `production`, the key will behave as `sandbox` until your workspace entitlement is upgraded. See [Access Levels](/concepts/access-levels) for the full entitlement model.

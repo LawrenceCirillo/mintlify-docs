@@ -19,13 +19,13 @@
     "links": [
       {
         "label": "Request Access",
-        "href": "https://homeservicedata.org/contact"
+        "href": "https://www.homeservicedata.org/contact"
       }
     ],
     "primary": {
       "type": "button",
       "label": "Dashboard",
-      "href": "https://homeservicedata.org/dashboard"
+      "href": "https://www.homeservicedata.org/dashboard"
     }
   },
   "navigation": {
@@ -86,7 +86,8 @@
             "group": "Search & Catalog",
             "pages": [
               "api-reference/search",
-              "api-reference/catalog-equipment"
+              "api-reference/catalog-equipment",
+              "api-reference/hvac-match"
             ]
           },
           {
@@ -109,6 +110,7 @@
             "group": "Context Datasets",
             "pages": [
               "api-reference/context-hvac",
+              "api-reference/price-history",
               "api-reference/context-incentives",
               "api-reference/context-climate",
               "api-reference/context-utility-territory",
@@ -122,7 +124,8 @@
           {
             "group": "Composite",
             "pages": [
-              "api-reference/quote-context"
+              "api-reference/quote-context",
+              "api-reference/quote-workflow"
             ]
           },
           {

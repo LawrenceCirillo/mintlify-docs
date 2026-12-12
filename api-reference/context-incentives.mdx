@@ -4,12 +4,12 @@ sidebarTitle: "Incentives"
 description: "Query program-level incentive records across trades and jurisdictions — federal, state, utility, and local — with quote-safe and status filters."
 ---
 
-The incentives context endpoint exposes program-level rebate, tax credit, and financing incentive records for HVAC, solar, roofing, plumbing, and electrical trades. Records are sourced from official program portals, utility websites, and government databases. Each record carries a `quote_safe` flag indicating whether the program data is deterministic enough for customer-facing quote presentation. Use the `status` filter to restrict results to active programs, and the `equipment_id` parameter to automatically infer the relevant measure from a matched HVAC product.
+This endpoint requires `production` access to `hvac_incentives`. Use it to identify program candidates for a trade, location and measure. Verify the customer, equipment, provider and installation date before applying any deduction.
 
 **Endpoint**
 
 ```
-GET https://homeservicedata.org/api/v1/context/incentives
+GET https://www.homeservicedata.org/api/v1/context/incentives
 ```
 
 ## Query Parameters
@@ -23,7 +23,7 @@ GET https://homeservicedata.org/api/v1/context/incentives
 </ParamField>
 
 <ParamField query="utility" type="string">
-  Utility provider name or slug to filter programs offered by that utility.
+  Use a provider name to narrow utility coverage. Federal and state programs can still appear.
 </ParamField>
 
 <ParamField query="measure" type="string">
@@ -43,7 +43,7 @@ GET https://homeservicedata.org/api/v1/context/incentives
 </ParamField>
 
 <ParamField query="quote_safe" type="boolean">
-  When `true`, returns only records cleared for customer-facing quote use.
+  Pass `true` for records with a reviewed program and at least one reviewed geographic scope. Check the specific `geo_scope` entry for your job.
 </ParamField>
 
 <ParamField query="include_expired" type="boolean" default="false">
@@ -64,20 +64,22 @@ GET https://homeservicedata.org/api/v1/context/incentives
   Array of incentive program objects.
 
   <Expandable title="Record fields">
-    <ResponseField name="id" type="string">Unique record identifier.</ResponseField>
+    <ResponseField name="record_id" type="string">Unique record identifier.</ResponseField>
     <ResponseField name="program_key" type="string">Normalized slug key for the program (e.g., `ca-sgip-heat-pump`).</ResponseField>
     <ResponseField name="program_name" type="string">Human-readable program name.</ResponseField>
     <ResponseField name="authority" type="string">Name of the administering organization (utility, government body, etc.).</ResponseField>
     <ResponseField name="authority_type" type="string">Type of authority: `federal`, `state`, `utility`, `local`, `nonprofit`, or `unknown`.</ResponseField>
     <ResponseField name="program_type" type="string">Incentive category: `rebate`, `tax_credit`, `loan`, `grant`, `pace`, `on_bill_financing`, or `other`.</ResponseField>
-    <ResponseField name="trade_category" type="string">Trade this program applies to.</ResponseField>
-    <ResponseField name="summary" type="string | null">Plain-language description of the program benefits.</ResponseField>
+    <ResponseField name="trade" type="string">Trade this program applies to.</ResponseField>
+    <ResponseField name="geo_scope" type="array">Check the actual geography, status and provider for the job.</ResponseField>
+    <ResponseField name="amount_tiers" type="array">Review amounts and eligibility conditions by tier.</ResponseField>
+    <ResponseField name="unresolved_requirements" type="array">Check outstanding evidence alongside `equipment_requirements` and `install_requirements`.</ResponseField>
     <ResponseField name="status" type="string">Current program status.</ResponseField>
     <ResponseField name="effective_date" type="string | null">ISO 8601 date when the program became active.</ResponseField>
     <ResponseField name="expires_at" type="string | null">ISO 8601 date when the program expires, if known.</ResponseField>
-    <ResponseField name="last_verified_at" type="string | null">ISO 8601 timestamp of the most recent data verification.</ResponseField>
-    <ResponseField name="source_url" type="string | null">URL to the authoritative program page.</ResponseField>
-    <ResponseField name="quote_safe" type="boolean">Whether this record is safe for use in customer-facing quotes.</ResponseField>
+    <ResponseField name="provenance.last_verified_at" type="string | null">ISO 8601 timestamp of the most recent data verification.</ResponseField>
+    <ResponseField name="provenance.source_url" type="string | null">URL to the authoritative program page.</ResponseField>
+    <ResponseField name="quote_safe" type="boolean">Program and geography review signal. Check individual eligibility separately.</ResponseField>
     <ResponseField name="confidence" type="string | null">Confidence tier: `high`, `medium`, or `low`.</ResponseField>
   </Expandable>
 </ResponseField>
@@ -99,7 +101,7 @@ GET https://homeservicedata.org/api/v1/context/incentives
 </ResponseField>
 
 <Tip>
-  Filter by `status=active` and `quote_safe=true` to get the smallest, highest-confidence set suitable for presenting rebate estimates directly to homeowners.
+  A bill credit does not reduce the contractor's invoice. Confirm the payment route and stacking rules using the source documents. See the [rebate example](https://www.homeservicedata.org/catalog/hvac-incentives).
 </Tip>
 
 ## Example Request
@@ -107,7 +109,7 @@ GET https://homeservicedata.org/api/v1/context/incentives
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/incentives \
+curl -G https://www.homeservicedata.org/api/v1/context/incentives \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "state=CA" \
@@ -118,42 +120,6 @@ curl -G https://homeservicedata.org/api/v1/context/incentives \
 
 </CodeGroup>
 
-## Example Response
+## Read the response
 
-```json
-{
-  "success": true,
-  "data": {
-    "records": [
-      {
-        "id": "inc_01hzka1bc2de3fg4hi5jk6lmno",
-        "program_key": "ca-utility-heat-pump-rebate",
-        "program_name": "Home Energy Efficiency Rebate — Heat Pump",
-        "authority": "Southern California Edison",
-        "authority_type": "utility",
-        "program_type": "rebate",
-        "trade_category": "hvac",
-        "summary": "Up to $1,000 rebate for qualifying ducted heat pump installations replacing a gas furnace.",
-        "status": "active",
-        "effective_date": "2024-01-01",
-        "expires_at": "2024-12-31",
-        "last_verified_at": "2024-10-20T14:00:00Z",
-        "source_url": "https://www.sce.com/residential/rebates/heat-pump",
-        "quote_safe": true,
-        "confidence": "high"
-      }
-    ],
-    "coverage": {
-      "trade": "hvac",
-      "state": "CA",
-      "utility": null,
-      "measure": null,
-      "equipment_context": null,
-      "records_returned": 1,
-      "quote_safe_only": true,
-      "includes_expired": false,
-      "trust_basis": "Official sources first; uncertain state-dependent, waitlist, missing amount, or non-deterministic records return with quote_safe=false."
-    }
-  }
-}
-```
+Inspect `data.coverage.records_returned` and `data.records[]`. An active program can still have missing household or equipment evidence. Keep deductions pending until you have confirmed applicability and how the customer receives the benefit.

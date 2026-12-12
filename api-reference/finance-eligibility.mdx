@@ -10,10 +10,12 @@ The `/api/v1/context/finance-eligibility` endpoint returns eligible-product reco
   Eligibility records sourced from contractor-uploaded PDFs carry `quote_safe: false` until an official public source or admin review approves them. Use the `quote_safe` filter or always inspect the field on each record before building proposal logic from it.
 </Note>
 
+Requires `production` access to `finance_eligibility`. Program rules can help you screen a project. They cannot confirm approval for a customer.
+
 ## Endpoint
 
 ```
-GET https://homeservicedata.org/api/v1/context/finance-eligibility
+GET https://www.homeservicedata.org/api/v1/context/finance-eligibility
 ```
 
 ## Request
@@ -21,7 +23,7 @@ GET https://homeservicedata.org/api/v1/context/finance-eligibility
 ### Headers
 
 <ParamField header="x-api-key" type="string" required>
-  Your API key. Obtain or rotate keys in your [dashboard](https://homeservicedata.org/dashboard).
+  Your API key. Obtain or rotate keys in your [dashboard](https://www.homeservicedata.org/dashboard).
 </ParamField>
 
 ### Query Parameters
@@ -76,7 +78,7 @@ When you pass the `county` query parameter, the API resolves the county name to 
 
 ## Response
 
-A successful response returns `data.records` (the eligibility rows), `data.coverage` (filter summary), and a `usage` block.
+A successful response returns `data.records` (the eligibility rows), `data.coverage` (filter summary), and request metadata in `meta`.
 
 ### Response Fields
 
@@ -212,7 +214,7 @@ A successful response returns `data.records` (the eligibility rows), `data.cover
 <CodeGroup>
 
 ```bash cURL
-curl -G https://homeservicedata.org/api/v1/context/finance-eligibility \
+curl -G https://www.homeservicedata.org/api/v1/context/finance-eligibility \
   -H "x-api-key: YOUR_API_KEY" \
   --data-urlencode "trade=hvac" \
   --data-urlencode "state=GA"
@@ -222,7 +224,7 @@ curl -G https://homeservicedata.org/api/v1/context/finance-eligibility \
 import requests
 
 resp = requests.get(
-    "https://homeservicedata.org/api/v1/context/finance-eligibility",
+    "https://www.homeservicedata.org/api/v1/context/finance-eligibility",
     headers={"x-api-key": "YOUR_API_KEY"},
     params={"trade": "hvac", "state": "GA"},
 )
@@ -231,7 +233,7 @@ records = resp.json()["data"]["records"]
 
 ```javascript JavaScript
 const res = await fetch(
-  "https://homeservicedata.org/api/v1/context/finance-eligibility?trade=hvac&state=GA",
+  "https://www.homeservicedata.org/api/v1/context/finance-eligibility?trade=hvac&state=GA",
   { headers: { "x-api-key": "YOUR_API_KEY" } }
 );
 const { records } = (await res.json()).data;
@@ -239,7 +241,9 @@ const { records } = (await res.json()).data;
 
 </CodeGroup>
 
-### Example Response
+### Example response
+
+These selected fields illustrate a fictional program. Confirm actual terms and eligibility with the provider.
 
 ```json
 {
@@ -248,14 +252,14 @@ const { records } = (await res.json()).data;
       {
         "id": "elig_001bbb",
         "source_document_id": "src_ga_pace_001",
-        "financier_name": "Ygrene Energy Fund",
-        "financier_slug": "ygrene_energy_fund",
-        "program_name": "Ygrene PACE Georgia",
+        "financier_name": "Example Fund",
+        "financier_slug": "example-fund",
+        "program_name": "Example PACE Georgia",
         "program_type": "pace",
         "trade_category": "hvac",
         "measure_key": "heat_pump",
         "product_type": "pace",
-        "product_label": "Ygrene PACE — Heat Pump",
+        "product_label": "Example PACE — Heat Pump",
         "criteria_scope": "all_other_counties",
         "state_code": "GA",
         "county_name": null,
@@ -271,9 +275,9 @@ const { records } = (await res.json()).data;
         "effective_date": "2023-06-01",
         "expires_at": null,
         "last_verified_at": "2024-10-05T14:00:00.000Z",
-        "source_url": "https://ygrene.com/contractors/georgia",
+        "source_url": "https://example.org/program",
         "unresolved_requirements": null,
-        "source_title": "Ygrene Georgia Contractor Program Guide",
+        "source_title": "Example Georgia Contractor Program Guide",
         "source_kind": "official_lender_doc"
       }
     ],
@@ -286,15 +290,12 @@ const { records } = (await res.json()).data;
       "measure": null,
       "product": null,
       "returned": 1,
-      "source": "finance_eligibility",
+      "source": "current_finance_eligible_product_records",
       "quote_safe_rule": "Eligibility lists from contractor-uploaded PDFs are context until an official public/current source or admin approval marks them quote-safe."
     }
   },
-  "usage": {
-    "endpoint": "/api/v1/context/finance-eligibility",
-    "status_code": 200,
-    "duration_ms": 52
-  }
+  "error": null,
+  "meta": { "request_id": "example-request", "api_version": "2026-06-30" }
 }
 ```
 
