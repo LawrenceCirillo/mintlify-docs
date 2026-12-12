@@ -20,6 +20,8 @@ For a residential HVAC job, a rep might see a lender fee and an active utility p
 
 ## Look up a new job
 
+Pass the job’s actual measure key. If you omit both `measure` and `equipment_id` for HVAC, Quote Context defaults to `air_source_heat_pump` for incentive and finance eligibility lookups. For example, a furnace lead could receive heat pump rules. Ask for the measure before you run the lookup and keep `data.inputs.measure` with the result.
+
 Use a server-side key with `quote_context` access. Use sandbox data for testing and production access for live work. This handler builds a review queue. On failure, flag the job for retry and preserve the last successful lookup with its timestamp.
 
 ```typescript
@@ -28,13 +30,17 @@ async function enrichLeadOnCreate(lead: {
   state: string;
   county: string;
   trade: string;
+  measure: string;
 }) {
   const key = process.env.HSD_API_KEY;
   if (!key) throw new Error("Missing HSD_API_KEY");
+  const measure = lead.measure?.trim();
+  if (!measure) throw new Error("Confirm the job measure before lookup");
   const params = new URLSearchParams({
     trade: lead.trade,
     state: lead.state,
     county: lead.county,
+    measure,
   });
 
   const response = await fetch(
@@ -61,6 +67,8 @@ async function enrichLeadOnCreate(lead: {
   return {
     reviewedFees,
     candidateIncentives,
+    measure: data.inputs.measure,
+    permits: data.context.permits,
     eligibilityRules: data.context.finance_eligibility,
     requirements: data.coverage.unresolved_requirements,
     warnings: data.coverage.warnings,
