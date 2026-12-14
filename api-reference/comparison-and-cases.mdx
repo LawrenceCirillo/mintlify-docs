@@ -1,0 +1,58 @@
+---
+title: "Compare records and review authorized HVAC cases"
+sidebarTitle: "Comparison and case review"
+description: "Find records by ID, retrieve a contractor profile and recheck a permitted heat pump case using your server-side key."
+---
+
+Use these endpoints on your server. Keep keys, profile tokens and case identifiers out of public pages and logs. Send `x-api-key` with every request and `Content-Type: application/json` with POST requests. The [OpenAPI contract](https://www.homeservicedata.org/api/openapi) lists the available comparison modes.
+
+## Compare catalog items
+
+`POST /api/v1/compare/items` requires access to every dataset used by the selected [Compare Hub](/guides/compare-hub) mode.
+
+```bash
+curl -sS https://www.homeservicedata.org/api/v1/compare/items \
+  -H "x-api-key: $HSD_API_KEY" -H "Content-Type: application/json" \
+  -d '{"mode":"solar-modules","limit":4}'
+```
+
+Omit `ids` to browse a starter set. You can filter candidates with `query` and set `limit` from 1 to 12. To compare, send the same `mode` with two to four distinct UUIDs from the results in the order you want. Omit `limit` and `query` for that request. Check `missing_ids`, `units`, `coverage` and `warnings` before comparing values. Use results internally only. A comparison cannot authorize a quote.
+
+## Read a contractor profile
+
+`GET /api/v1/contractors/profile` requires a restricted `workspace:profile` key and a grant for the same client, profile revision and channel. Send no query parameters.
+
+```bash
+curl -sS https://www.homeservicedata.org/api/v1/contractors/profile \
+  -H "x-api-key: $HSD_PROFILE_KEY" \
+  -H "x-hsd-profile-token: $HSD_PROFILE_TOKEN" \
+  -H "x-hsd-channel: website"
+```
+
+Choose the authorized channel from `website`, `assistant`, `voice` or `software`. Recheck before each use. Use only the returned `profile` fields for that channel. Treat a missing or expired grant as unavailable.
+
+## Review a heat pump opportunity
+
+`POST /api/v1/workflows/opportunity` requires a restricted `workspace:quote` key with an active case grant and current contractor authorization for this client. Supply only the approved case UUID. Both case endpoints accept the same body, up to 512 bytes.
+
+```bash
+curl -sS https://www.homeservicedata.org/api/v1/workflows/opportunity \
+  -H "x-api-key: $HSD_QUOTE_KEY" -H "Content-Type: application/json" \
+  -d "{\"caseId\":\"$HSD_CASE_ID\"}"
+```
+
+If the review has `kind` set to `shortlist`, inspect up to four options and their exclusions. For an exact system, check the decision’s price outcome. Keep the result private and respect `recheckBy` and `allowedActions`.
+
+## Recheck a decision
+
+`POST /api/v1/workflows/decision` rechecks an approved case against current workspace and source releases. Use the restricted `workspace:quote` key named in the active manager grant.
+
+```bash
+curl -sS https://www.homeservicedata.org/api/v1/workflows/decision \
+  -H "x-api-key: $HSD_QUOTE_KEY" -H "Content-Type: application/json" \
+  -d "{\"caseId\":\"$HSD_CASE_ID\"}"
+```
+
+Only `data.price.outcome` equal to `allow` permits a private internal estimate. Keep the decision ID with its evidence and recheck by the returned deadline. Neither case endpoint authorizes a customer quote, incentive deduction, customer contact or financing submission.
+
+For a malformed case request (`400`), check the UUID and remove extra fields. If the case is unavailable (`403`), stop and verify the grant. Never substitute an earlier decision or fall back to the [general replacement estimate](/api-reference/quote-workflow).
