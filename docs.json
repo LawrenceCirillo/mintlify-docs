@@ -2,6 +2,18 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Home Service Data",
+  "redirects": [
+    {
+      "source": "/api/v1/context/finance-products",
+      "destination": "https://docs.homeservicedata.org/docs/api-reference/finance-products",
+      "permanent": true
+    },
+    {
+      "source": "/api/v1/context/utility-territory",
+      "destination": "https://docs.homeservicedata.org/docs/api-reference/context-utility-territory",
+      "permanent": true
+    }
+  ],
   "colors": {
     "primary": "#0404d3",
     "light": "#00c4ff",
@@ -125,7 +137,8 @@
             "group": "Composite",
             "pages": [
               "api-reference/quote-context",
-              "api-reference/quote-workflow"
+              "api-reference/quote-workflow",
+              "api-reference/comparison-and-cases"
             ]
           },
           {
